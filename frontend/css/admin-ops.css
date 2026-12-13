@@ -1,0 +1,31 @@
+/* Admin operations sections */
+.ops-body h3 { margin: 22px 0 10px; font-size: 1.05rem; }
+.ops-body ul { padding-left: 18px; }
+.ops-body .table-wrap { overflow-x: auto; }
+.ops-card { border: 1px solid var(--border-color); border-radius: var(--radius-sm); padding: 14px 16px; margin-bottom: 12px; background: var(--bg-card); }
+.ops-card summary { cursor: pointer; }
+.ops-form { display: grid; gap: 8px; max-width: 520px; margin: 12px 0; }
+.ops-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px 18px; align-items: end; }
+.ops-grid label { display: grid; gap: 4px; font-size: .9rem; }
+.ops-grid .btn { grid-column: 1 / -1; justify-self: start; }
+.ops-check { display: flex !important; flex-direction: row; gap: 8px; align-items: center; }
+#polArea { display: grid; gap: 10px; margin-top: 10px; }
+.ops-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; }
+.ops-stat { border: 1px solid var(--border-color); border-radius: var(--radius-sm); padding: 14px; background: var(--bg-card); }
+.ops-stat b { display: block; font-size: 1.6rem; }
+.ops-stat span { color: var(--text-muted); font-size: .85rem; }
+.ops-checklist { list-style: none; padding: 0 !important; columns: 2 280px; }
+.ops-error { color: #dc2626; }
+.status-pill { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: .78rem; font-weight: 600; background: #e2e8f0; color: #334155; white-space: nowrap; }
+.s-PLACED, .s-CONFIRMED, .s-PACKED, .s-ACKNOWLEDGED, .s-APPROVED, .s-IN_PROGRESS { background: #dbeafe; color: #1e3a8a; }
+.s-SHIPPED, .s-OUT_FOR_DELIVERY, .s-READY_FOR_PICKUP, .s-RECEIVED { background: #fef3c7; color: #78350f; }
+.s-DELIVERED, .s-PICKED_UP, .s-RESOLVED, .s-REFUNDED, .s-REPLACED, .s-CLOSED { background: #dcfce7; color: #14532d; }
+.s-CANCELLED, .s-REJECTED, .s-OPEN, .s-PENDING_PAYMENT { background: #fee2e2; color: #7f1d1d; }
+.pill-hidden { background: #fee2e2; color: #7f1d1d; border-radius: 999px; padding: 1px 8px; font-size: .75rem; font-weight: 700; }
+.btn-sm { padding: 6px 12px; font-size: .85rem; }
+.btn-danger { background: #dc2626; color: #fff; border: 0; }
+.role-badge { font-size: .8rem; color: var(--text-muted); margin-bottom: 8px; }
+.disclosure-fields { border: 1px solid var(--border-color); border-radius: var(--radius-sm); padding: 12px 16px; display: grid; gap: 6px; }
+.checkbox-row { display: flex; gap: 8px; align-items: center; }
+.sidebar-nav { overflow-y: auto; }
+.sidebar-nav a[hidden], .btn[hidden] { display: none !important; }

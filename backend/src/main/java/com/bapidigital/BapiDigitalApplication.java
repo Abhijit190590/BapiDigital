@@ -14,6 +14,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 @SpringBootApplication
+@org.springframework.scheduling.annotation.EnableScheduling
 public class BapiDigitalApplication {
 
     private static final Logger logger = LoggerFactory.getLogger(BapiDigitalApplication.class);
@@ -38,7 +39,7 @@ public class BapiDigitalApplication {
                         AdminUser admin = new AdminUser();
                         admin.setUsername(defaultUsername);
                         admin.setPassword(passwordEncoder.encode(defaultPassword));
-                        admin.setRole("ADMIN");
+                        admin.setRole(AdminUser.OWNER);
                         adminUserRepo.save(admin);
                         logger.info("✅ Default admin user created: {}", defaultUsername);
                     }
@@ -47,12 +48,23 @@ public class BapiDigitalApplication {
                 }
             }
 
-            // Create default WhatsApp config if not exists
+            // Older accounts used the single role "ADMIN"; they become OWNER.
+            for (AdminUser u : adminUserRepo.findAll()) {
+                if (u.getRole() == null || "ADMIN".equals(u.getRole())) {
+                    u.setRole(AdminUser.OWNER);
+                    adminUserRepo.save(u);
+                    logger.info("Staff account {} migrated to role OWNER", u.getUsername());
+                }
+            }
+
+            // Create an empty config document; the real number is set from the admin dashboard
+            // (or seeded once via APP_WHATSAPP_NUMBER). Never ship a fake placeholder number.
             if (configRepo.findAll().isEmpty()) {
                 AdminConfig config = new AdminConfig();
-                config.setWhatsappNumber("919876543210");
+                String seeded = env.getProperty("app.whatsapp-number", "").replaceAll("\\D", "");
+                config.setWhatsappNumber(seeded.isEmpty() ? null : seeded);
                 configRepo.save(config);
-                logger.info("✅ Default WhatsApp config created");
+                logger.info(seeded.isEmpty() ? "Config created; set the WhatsApp number in the admin dashboard" : "Config created with WhatsApp number from APP_WHATSAPP_NUMBER");
             }
         };
     }

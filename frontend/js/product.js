@@ -1,90 +1,166 @@
 /**
- * Bapi Digital - Product Detail Page
+ * Bapi Digital - Product detail page
+ * Gallery + zoom, sale price, stock, quantity, cart, WhatsApp, related products, SEO tags.
  */
 (function () {
-  const params = new URLSearchParams(window.location.search);
-  const productId = params.get('id');
-
-  if (!productId) { showError(); return; }
-
-  const mainImage = document.getElementById('mainImage');
-  const galleryThumbs = document.getElementById('galleryThumbs');
-
-  if (!mainImage || !galleryThumbs) { showError(); return; }
-
-  async function init() {
-    try {
-      const [product, waNumber] = await Promise.all([
-        API.getProduct(productId),
-        API.getWhatsAppNumber(),
-      ]);
-
-      document.title = `${product.name} — Bapi Digital`;
-      document.getElementById('loadingState').style.display = 'none';
-      document.getElementById('productDetail').style.display = 'grid';
-
-      // Fill details
-      document.getElementById('detailName').textContent = product.name;
-      document.getElementById('detailPrice').innerHTML = `<span class="currency">₹</span>${Math.round(product.price).toLocaleString('en-IN')}`;
-      document.getElementById('detailDesc').textContent = product.description || 'No description available.';
-      document.getElementById('detailCategory').textContent = `${getCategoryIcon(product.category)} ${getCategoryLabel(product.category)}`;
-      document.getElementById('breadcrumbCategory').textContent = getCategoryLabel(product.category);
-      document.getElementById('metaCategory').textContent = getCategoryLabel(product.category);
-      document.getElementById('metaDate').textContent = product.createdAt ? new Date(product.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' }) : 'N/A';
-
-      // Images
-      const images = product.images && product.images.length > 0 ? product.images : [getPlaceholderImage()];
-      mainImage.src = images[0];
-      mainImage.alt = product.name;
-
-      if (images.length > 1) {
-        galleryThumbs.innerHTML = images.map((img, i) =>
-          `<div class="gallery-thumb ${i === 0 ? 'active' : ''}" onclick="switchImage('${img.replace(/'/g, "\\'")}', this)">
-            <img src="${img}" alt="Thumbnail ${i + 1}">
-          </div>`
-        ).join('');
-      }
-
-      // WhatsApp link
-      const waLink = getWhatsAppLink(waNumber, product.name, product.price);
-      document.getElementById('buyNowBtn').href = waLink;
-
-    } catch (err) {
-      showError();
-    }
+  /** Mandatory product information (seller, origin, manufacturer, returns). Blank fields are skipped. */
+  async function renderDisclosures(p) {
+    const box = document.getElementById('detailDisclosures');
+    if (!box) return;
+    const b = await Shop.getBusiness();
+    const rows = [
+      ['Sold by', b.legalName || 'Bapi Digital'], ['Brand', p.brand], ['Manufacturer / importer', p.manufacturer],
+      ['Country of origin', p.countryOfOrigin], ['Specifications', p.specifications], ['Warranty', p.warranty],
+      ['Returns', p.returnable === false ? 'Not returnable (custom / personalised item)'
+        : `Returnable within ${b.returnWindowDays ?? 7} days of delivery — see the Returns policy`],
+      ['Price', 'Inclusive of all taxes'],
+    ].filter(r => r[1]);
+    box.innerHTML = rows.map(([k, v]) => `<dt>${escapeHtml(k)}</dt><dd>${escapeHtml(v)}</dd>`).join('');
   }
+
+  const $ = (id) => document.getElementById(id);
+  const productId = new URLSearchParams(location.search).get('id');
+  let product = null;
+  let images = [];
 
   function showError() {
-    document.getElementById('loadingState').style.display = 'none';
-    document.getElementById('errorState').style.display = 'block';
+    $('loadingState').hidden = true;
+    $('errorState').hidden = false;
+    document.title = 'Product not found — Bapi Digital';
   }
 
-  // Expose functions globally
-  window.switchImage = function (src, thumb) {
-    if (!mainImage || !galleryThumbs) return;
-    mainImage.src = src;
-    galleryThumbs.querySelectorAll('.gallery-thumb').forEach(t => t.classList.remove('active'));
-    if (thumb) thumb.classList.add('active');
-  };
+  function fill(p) {
+    const catLink = `products.html?category=${encodeURIComponent(p.category || '')}`;
+    document.title = `${p.name} — Bapi Digital`;
+    $('breadcrumbCategory').textContent = p.category || 'Products';
+    $('breadcrumbCategory').href = catLink;
+    $('breadcrumbName').textContent = p.name;
+    $('detailCategory').textContent = p.category || '';
+    $('detailCategory').href = catLink;
+    $('detailName').textContent = p.name;
+    $('detailPrice').innerHTML = Shop.priceHtml(p);
+    $('detailDesc').textContent = p.description || 'No description available.';
+    renderDisclosures(p);
+    $('metaCategory').textContent = p.category || '—';
+    $('metaDate').textContent = p.createdAt
+      ? new Date(p.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' }) : '—';
 
-  window.openZoom = function () {
-    document.getElementById('zoomImage').src = mainImage.src;
-    document.getElementById('zoomOverlay').classList.add('active');
-  };
+    const state = Shop.stockState(p);
+    const stock = $('detailStock');
+    stock.className = `pdp-stock ${state}`;
+    stock.textContent = state === 'out' ? 'Out of stock' : state === 'low' ? `Only ${p.stock} left in stock` : 'In stock';
+    if (state === 'out') {
+      $('addToCartBtn').disabled = true;
+      $('addToCartBtn').textContent = 'Out of stock';
+      $('qtyInput').disabled = true;
+    }
+    $('qtyInput').max = p.stock == null ? 99 : Math.max(1, Math.min(99, p.stock));
 
-  window.closeZoom = function () {
-    document.getElementById('zoomOverlay').classList.remove('active');
-  };
+    images = p.images && p.images.length ? p.images : [getPlaceholderImage()];
+    showImage(0);
+    $('galleryThumbs').innerHTML = images.length > 1 ? images.map((img, i) =>
+      `<button type="button" class="pdp-thumb ${i === 0 ? 'active' : ''}" data-index="${i}" aria-label="Image ${i + 1}">
+         <img src="${safeImageUrl(img)}" alt=""></button>`).join('') : '';
+  }
 
-  // Mobile nav
-  document.getElementById('navToggle').addEventListener('click', () => {
-    document.getElementById('navLinks').classList.toggle('open');
-  });
+  function showImage(i) {
+    $('mainImage').src = images[i];
+    $('mainImage').alt = product ? product.name : '';
+    document.querySelectorAll('.pdp-thumb').forEach(t => t.classList.toggle('active', Number(t.dataset.index) === i));
+  }
 
-  // ESC to close zoom
-  document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') closeZoom();
-  });
+  function setMeta(attr, key, value) {
+    let el = document.head.querySelector(`meta[${attr}="${key}"]`);
+    if (!el) { el = document.createElement('meta'); el.setAttribute(attr, key); document.head.appendChild(el); }
+    el.setAttribute('content', value);
+  }
+
+  // Search-engine and social-share data for this product
+  function applySeo(p) {
+    const desc = (p.description || `${p.name} from Bapi Digital`).slice(0, 160);
+    const url = location.href;
+    const img = p.images && /^https?:/.test(p.images[0] || '') ? p.images[0] : null;
+    setMeta('name', 'description', desc);
+    setMeta('property', 'og:title', p.name);
+    setMeta('property', 'og:description', desc);
+    setMeta('property', 'og:type', 'product');
+    setMeta('property', 'og:url', url);
+    if (img) setMeta('property', 'og:image', img);
+    let canon = document.head.querySelector('link[rel="canonical"]');
+    if (!canon) { canon = document.createElement('link'); canon.rel = 'canonical'; document.head.appendChild(canon); }
+    canon.href = `${location.origin}${location.pathname}?id=${encodeURIComponent(p.id)}`;
+
+    const ld = {
+      '@context': 'https://schema.org', '@type': 'Product', name: p.name, description: desc,
+      category: p.category || undefined, image: img ? [img] : undefined,
+      offers: {
+        '@type': 'Offer', priceCurrency: 'INR', price: Shop.effectivePrice(p), url,
+        availability: Shop.stockState(p) === 'out' ? 'https://schema.org/OutOfStock' : 'https://schema.org/InStock',
+      },
+    };
+    const script = document.createElement('script');
+    script.type = 'application/ld+json';
+    script.textContent = JSON.stringify(ld).replace(/</g, '\\u003c');
+    document.head.appendChild(script);
+  }
+
+  async function loadRelated(p) {
+    try {
+      const all = await API.getProducts();
+      const same = all.filter(x => x.id !== p.id && x.category === p.category);
+      const others = all.filter(x => x.id !== p.id && x.category !== p.category);
+      const related = [...same, ...others].slice(0, 4);
+      if (!related.length) return;
+      Shop.renderProductGrid(related, $('relatedGrid'));
+      $('relatedSection').hidden = false;
+    } catch (e) { /* related products are optional */ }
+  }
+
+  function qty() {
+    const input = $('qtyInput');
+    const max = parseInt(input.max, 10) || 99;
+    const v = Math.max(1, Math.min(max, parseInt(input.value, 10) || 1));
+    input.value = v;
+    return v;
+  }
+
+  function bind() {
+    $('galleryThumbs').addEventListener('click', e => {
+      const t = e.target.closest('.pdp-thumb');
+      if (t) showImage(Number(t.dataset.index));
+    });
+    const openZoom = () => { $('zoomImage').src = $('mainImage').src; $('zoomOverlay').classList.add('active'); };
+    const closeZoom = () => $('zoomOverlay').classList.remove('active');
+    $('galleryMain').addEventListener('click', openZoom);
+    $('galleryMain').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openZoom(); } });
+    $('zoomOverlay').addEventListener('click', closeZoom);
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') closeZoom(); });
+
+    $('qtyMinus').addEventListener('click', () => { $('qtyInput').value = qty() - 1; qty(); });
+    $('qtyPlus').addEventListener('click', () => { $('qtyInput').value = qty() + 1; qty(); });
+    $('qtyInput').addEventListener('change', qty);
+    $('addToCartBtn').addEventListener('click', () => Shop.addToCart(product, qty()));
+    $('buyNowBtn').addEventListener('click', () => {
+      const q = qty();
+      Shop.openWhatsApp(`Hi, I'd like to order:\n${product.name} × ${q} — ${formatPrice(Shop.effectivePrice(product) * q)}\n${location.href}\n\nIs it available?`);
+    });
+  }
+
+  async function init() {
+    if (!productId) { showError(); return; }
+    try {
+      product = await API.getProduct(productId);
+    } catch (err) {
+      showError();
+      return;
+    }
+    $('loadingState').hidden = true;
+    $('productDetail').hidden = false;
+    fill(product);
+    applySeo(product);
+    bind();
+    loadRelated(product);
+  }
 
   init();
 })();

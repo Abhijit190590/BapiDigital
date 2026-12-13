@@ -16,6 +16,9 @@ public class GalleryService {
     }
 
     public GalleryImage uploadImage(GalleryImage image) {
+        ImageValidator.validate(image.getImageUrl());
+        image.setId(null);
+        image.setCreatedAt(java.time.LocalDateTime.now());
         return galleryRepository.save(image);
     }
 

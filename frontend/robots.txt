@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /admin/
+
+# Replace with your real storefront address after deploying
+Sitemap: /sitemap.xml

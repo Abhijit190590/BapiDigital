@@ -6,84 +6,108 @@
   <meta name="description" content="Bapi Digital - Product Details">
   <title>Product Details — Bapi Digital</title>
   <link rel="stylesheet" href="css/style.css">
-  <link rel="stylesheet" href="css/product.css">
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📸</text></svg>">
+  <link rel="stylesheet" href="css/store.css">
+  <link rel="icon" href="Logo.jpeg">
+  <meta name="theme-color" content="#6366f1">
+  <meta property="og:site_name" content="Bapi Digital">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Product Details — Bapi Digital">
+  <meta property="og:description" content="Bapi Digital - Product Details">
+  <meta property="og:image" content="Logo.jpeg">
 </head>
 <body>
-  <!-- Navbar -->
-  <nav class="navbar">
-    <a href="index.html" class="nav-brand"><div class="brand-icon">📸</div> Bapi Digital</a>
-    <ul class="nav-links" id="navLinks">
-      <li><a href="index.html">Home</a></li>
-      <li><a href="admin/login.html">Admin</a></li>
-    </ul>
-    <button class="nav-toggle" id="navToggle" aria-label="Toggle menu"><span></span><span></span><span></span></button>
-  </nav>
-
-  <main class="main-content">
-    <div class="container product-detail">
-
-      <!-- Loading -->
-      <div id="loadingState" style="text-align:center; padding: 80px 0;">
-        <div class="skeleton" style="width:60px; height:60px; border-radius:50%; margin:0 auto var(--space-lg);"></div>
-        <p style="color: var(--text-muted);">Loading product details...</p>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div class="announcement-bar">🔒 Secure checkout · Store pickup · Order on WhatsApp too</div>
+  <header class="site-header">
+    <div class="container header-inner">
+      <button class="nav-toggle" id="navToggle" aria-label="Open menu" aria-expanded="false">☰</button>
+      <a href="index.html" class="brand" aria-label="Bapi Digital home">
+        <img src="Logo.jpeg" class="logo-icon" alt="" width="40" height="40">
+        <span class="brand-name">Bapi Digital</span>
+      </a>
+      <form class="header-search" role="search" action="products.html">
+        <input type="search" id="mainSearch" name="q" placeholder="Search products, categories…" aria-label="Search products" autocomplete="off">
+        <button type="submit" aria-label="Search">🔍</button>
+      </form>
+      <div class="header-actions">
+        <button class="icon-btn theme-toggle" id="themeToggle" type="button" aria-label="Switch light/dark theme">🌓</button>
+        <a href="account.html" class="icon-btn" id="accountBtn" aria-label="My account">👤</a>
+        <a href="wishlist.html" class="icon-btn" aria-label="Wishlist">♡<span class="badge" id="wishlistCount" hidden>0</span></a>
+        <a href="cart.html" class="icon-btn" id="cartBtn" aria-label="Cart">🛒<span class="badge" id="cartCount">0</span></a>
       </div>
-
-      <!-- Product Detail -->
-      <div class="product-detail-grid" id="productDetail" style="display:none;">
-        <!-- Gallery -->
-        <div class="gallery">
-          <div class="gallery-main" id="galleryMain" onclick="openZoom()">
-            <img id="mainImage" src="" alt="Product image">
-          </div>
-          <div class="gallery-thumbs" id="galleryThumbs"></div>
-        </div>
-
-        <!-- Info -->
-        <div class="product-info">
-          <div class="breadcrumb">
-            <a href="index.html">Home</a>
-            <span>/</span>
-            <span id="breadcrumbCategory">Product</span>
-          </div>
-          <span class="category-label" id="detailCategory"></span>
-          <h1 id="detailName"></h1>
-          <div class="price-tag" id="detailPrice"></div>
-          <div class="description" id="detailDesc"></div>
-
-          <div class="product-actions">
-            <a id="buyNowBtn" href="#" target="_blank" class="btn btn-whatsapp btn-lg btn-block">
-              💬 Buy Now via WhatsApp
-            </a>
-            <a href="index.html" class="btn btn-outline btn-block">← Continue Shopping</a>
-          </div>
-
-          <div class="product-meta" id="productMeta">
-            <div class="meta-item"><span class="icon">📦</span> Category: <strong id="metaCategory"></strong></div>
-            <div class="meta-item"><span class="icon">📅</span> Added: <strong id="metaDate"></strong></div>
-          </div>
-        </div>
+    </div>
+    <nav class="main-nav" id="navLinks" aria-label="Main">
+      <div class="container">
+        <ul class="nav-links">
+          <li><a href="index.html" data-page="index">Home</a></li>
+          <li><a href="products.html" data-page="products">Shop</a></li>
+          <li><a href="gallery.html" data-page="gallery">Gallery</a></li>
+          <li><a href="about.html" data-page="about">About</a></li>
+          <li><a href="feedback.html" data-page="feedback">Contact</a></li>
+        </ul>
       </div>
+    </nav>
+  </header>
 
-      <!-- Error -->
-      <div class="empty-state" id="errorState" style="display:none;">
+  <main id="main" class="main-content">
+    <div class="container">
+      <div id="loadingState" class="empty-state"><div class="empty-icon">⏳</div><p>Loading product…</p></div>
+      <div id="errorState" class="empty-state" hidden>
         <div class="empty-icon">😕</div>
         <h3>Product not found</h3>
-        <p>The product you're looking for doesn't exist or has been removed.</p>
-        <a href="index.html" class="btn btn-primary" style="margin-top: var(--space-lg);">Go Home</a>
+        <p>It may have been removed. Browse our other products instead.</p>
+        <a href="products.html" class="btn btn-primary" style="margin-top:16px">Go to shop</a>
+      </div>
+
+      <div id="productDetail" hidden>
+        <nav class="breadcrumb" aria-label="Breadcrumb" style="padding-top:20px">
+          <a href="index.html">Home</a> / <a href="products.html">Shop</a> /
+          <a id="breadcrumbCategory" href="products.html"></a> / <span id="breadcrumbName"></span>
+        </nav>
+        <div class="pdp">
+          <div class="pdp-gallery">
+            <div class="pdp-main" id="galleryMain" role="button" tabindex="0" aria-label="Zoom image">
+              <img id="mainImage" src="" alt="">
+            </div>
+            <div class="pdp-thumbs" id="galleryThumbs"></div>
+          </div>
+          <div class="pdp-info">
+            <a class="pdp-category" id="detailCategory" href="products.html"></a>
+            <h1 id="detailName"></h1>
+            <div class="pdp-price price-row" id="detailPrice"></div>
+            <div class="pdp-stock" id="detailStock"></div>
+            <div class="pdp-desc" id="detailDesc"></div>
+          <dl class="disclosures" id="detailDisclosures"></dl>
+            <div class="pdp-buy">
+              <div class="qty" aria-label="Quantity">
+                <button type="button" id="qtyMinus" aria-label="Decrease quantity">−</button>
+                <input type="number" id="qtyInput" value="1" min="1" aria-label="Quantity">
+                <button type="button" id="qtyPlus" aria-label="Increase quantity">+</button>
+              </div>
+              <button id="addToCartBtn" class="btn btn-primary btn-lg" type="button">🛒 Add to cart</button>
+            </div>
+            <button id="buyNowBtn" class="btn btn-whatsapp btn-lg btn-block" type="button">💬 Ask / buy on WhatsApp</button>
+            <div class="pdp-meta">
+              <div>📦 Category: <strong id="metaCategory"></strong></div>
+              <div>📅 Added: <strong id="metaDate"></strong></div>
+              <div>💬 Orders are confirmed with you on WhatsApp before payment.</div>
+            </div>
+          </div>
+        </div>
+        <section class="section" id="relatedSection" hidden>
+          <div class="section-header"><h2>You may also like</h2></div>
+          <div class="product-grid" id="relatedGrid"></div>
+        </section>
       </div>
     </div>
   </main>
 
-  <!-- Zoom Overlay -->
-  <div class="zoom-overlay" id="zoomOverlay" onclick="closeZoom()">
-    <img id="zoomImage" src="" alt="Zoomed image">
-  </div>
+  <div class="zoom-overlay" id="zoomOverlay" role="dialog" aria-label="Zoomed image"><img id="zoomImage" src="" alt=""></div>
 
-  <footer class="footer">
-    <div class="container">
-      <div class="footer-brand">📸 Bapi Digital</div>
-      <p>&copy; 2024 Bapi Digital. All rights reserved.</p>
+  <!-- Zoom Overlay -->
+    <div class="container footer-bottom">
+      <span>© <span id="footerYear"></span> Bapi Digital. All rights reserved.</span>
+      <span class="footer-contact" id="footerContact"></span>
     </div>
   </footer>
 

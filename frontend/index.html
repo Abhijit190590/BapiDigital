@@ -3,219 +3,173 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="Bapi Digital - Premium photo studio products and services.">
+  <meta name="description" content="Bapi Digital — photo studio products, prints, apparel and studio gear in Dasipur, Odisha. Order easily on WhatsApp.">
   <title>Bapi Digital | Modern Studio Store</title>
   <link rel="stylesheet" href="css/style.css">
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📸</text></svg>">
+  <link rel="stylesheet" href="css/store.css">
+  <link rel="icon" href="Logo.jpeg">
+  <meta name="theme-color" content="#6366f1">
+  <meta property="og:site_name" content="Bapi Digital">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Bapi Digital | Modern Studio Store">
+  <meta property="og:description" content="Bapi Digital — photo studio products, prints, apparel and studio gear in Dasipur, Odisha. Order easily on WhatsApp.">
+  <meta property="og:image" content="Logo.jpeg">
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Store", "name": "Bapi Digital", "description": "Bapi Digital \u2014 photo studio products, prints, apparel and studio gear in Dasipur, Odisha. Order easily on WhatsApp.", "image": "Logo.jpeg", "address": {"@type": "PostalAddress", "streetAddress": "4969+597", "addressLocality": "Dasipur", "addressRegion": "Odisha", "postalCode": "759029", "addressCountry": "IN"}}</script>
 </head>
 <body>
-
-  <!-- Loading Spinner -->
-  <div class="loader" id="pageLoader">
-    <div class="spinner"></div>
-  </div>
-
-  <!-- Navbar -->
-    <nav class="navbar">
-      <a href="index.html" class="nav-brand">
-        <img src="Logo.jpeg" class="logo-icon" alt="Bapi Digital Logo">
-        Bapi Digital
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div class="announcement-bar">🔒 Secure checkout · Store pickup · Order on WhatsApp too</div>
+  <header class="site-header">
+    <div class="container header-inner">
+      <button class="nav-toggle" id="navToggle" aria-label="Open menu" aria-expanded="false">☰</button>
+      <a href="index.html" class="brand" aria-label="Bapi Digital home">
+        <img src="Logo.jpeg" class="logo-icon" alt="" width="40" height="40">
+        <span class="brand-name">Bapi Digital</span>
       </a>
-
-
-    <div class="nav-search">
-      <span class="search-icon">🔍</span>
-      <input type="text" id="mainSearch" placeholder="Search for clothes, studio gear..." autocomplete="off">
-    </div>
-
-    <div class="nav-menu">
-       <ul class="nav-links">
-         <li><a href="index.html" class="active">Home</a></li>
-         <li><a href="about.html">About</a></li>
-         <li><a href="index.html#featured">Shop</a></li>
-         <li><a href="gallery.html">Gallery</a></li>
-         <li><a href="feedback.html">Feedback</a></li>
-         <li><a href="#contact">Contact</a></li>
-       </ul>
-
-      
-      <div class="nav-icons">
-        <div class="theme-toggle" id="themeToggle">
-          <div class="toggle-circle"></div>
-        </div>
-        <a href="admin/login.html" class="icon-btn" title="Admin Login">👤</a>
-        <div class="icon-btn" id="cartBtn" title="Shopping Cart">
-          🛒
-          <span class="cart-count" id="cartCount">0</span>
-        </div>
+      <form class="header-search" role="search" action="products.html">
+        <input type="search" id="mainSearch" name="q" placeholder="Search products, categories…" aria-label="Search products" autocomplete="off">
+        <button type="submit" aria-label="Search">🔍</button>
+      </form>
+      <div class="header-actions">
+        <button class="icon-btn theme-toggle" id="themeToggle" type="button" aria-label="Switch light/dark theme">🌓</button>
+        <a href="account.html" class="icon-btn" id="accountBtn" aria-label="My account">👤</a>
+        <a href="wishlist.html" class="icon-btn" aria-label="Wishlist">♡<span class="badge" id="wishlistCount" hidden>0</span></a>
+        <a href="cart.html" class="icon-btn" id="cartBtn" aria-label="Cart">🛒<span class="badge" id="cartCount">0</span></a>
       </div>
     </div>
-    
-    <button class="nav-toggle" id="navToggle">☰</button>
-  </nav>
-
-  <main class="main-content">
-    
-    <!-- Hero Section -->
-    <section class="hero">
-      <h1>Capture Moments, <br><span style="color: var(--primary);">Create Memories</span></h1>
-      <p>Premium quality photo studio products, elegant apparel, and professional gear for the modern creator.</p>
-      <a href="#featured" class="btn-main">Shop Collection Now</a>
-    </section>
-
-    <!-- Featured Products -->
-    <section class="section" id="featured">
-      <div class="section-header">
-        <h2 class="section-title">Featured <span>Collections</span></h2>
-        <a href="products.html" class="view-all">View All Products →</a>
+    <nav class="main-nav" id="navLinks" aria-label="Main">
+      <div class="container">
+        <ul class="nav-links">
+          <li><a href="index.html" data-page="index" class="active" aria-current="page">Home</a></li>
+          <li><a href="products.html" data-page="products">Shop</a></li>
+          <li><a href="gallery.html" data-page="gallery">Gallery</a></li>
+          <li><a href="about.html" data-page="about">About</a></li>
+          <li><a href="feedback.html" data-page="feedback">Contact</a></li>
+        </ul>
       </div>
-      <div class="product-grid" id="featuredGrid">
-        <!-- Products loaded via JS -->
-      </div>
-    </section>
+    </nav>
+  </header>
 
-    <!-- Recently Added (Horizontal) -->
-    <section class="section" style="background: var(--bg-secondary);">
-      <div class="section-header">
-        <h2 class="section-title">Recently <span>Added</span></h2>
-      </div>
-      <div class="horizontal-scroll" id="recentGrid">
-        <!-- Products loaded via JS -->
+  <main id="main" class="main-content">
+    <section class="store-hero">
+      <div class="container">
+        <div>
+          <h1>Capture Moments, Create Memories</h1>
+          <p>Photo studio products, prints, apparel and professional gear for creators.</p>
+          <div class="hero-actions">
+            <a href="products.html" class="btn btn-primary btn-lg">Shop all products</a>
+            <a href="#contact" class="btn btn-outline btn-lg">Contact us</a>
+          </div>
+        </div>
+        <div class="hero-art" id="heroArt" aria-hidden="true"></div>
       </div>
     </section>
 
-    <!-- Best Sellers -->
+    <div class="container">
+      <div class="trust-strip">
+        <div class="trust-item"><span style="font-size:1.4rem">💬</span><div><strong>Easy ordering</strong><span>Online checkout or WhatsApp</span></div></div>
+        <div class="trust-item"><span style="font-size:1.4rem">🔒</span><div><strong>Safe payments</strong><span>We never see your card details</span></div></div>
+        <div class="trust-item"><span style="font-size:1.4rem">📦</span><div><strong>Clear delivery details</strong><span>Confirmed with you before payment</span></div></div>
+        <div class="trust-item"><span style="font-size:1.4rem">📍</span><div><strong>Local studio</strong><span>Dasipur, Odisha</span></div></div>
+      </div>
+
+      <section class="section" id="categoriesSection" hidden>
+        <div class="section-header"><h2>Shop by category</h2></div>
+        <div class="category-chips" id="categoryChips"></div>
+      </section>
+
+      <section class="section" id="featured">
+        <div class="section-header">
+          <h2>Featured products</h2>
+          <a href="products.html" class="view-all">View all →</a>
+        </div>
+        <div class="product-grid" id="featuredGrid"></div>
+      </section>
+
+      <section class="section" id="recentSection">
+        <div class="section-header">
+          <h2>New arrivals</h2>
+          <a href="products.html?sort=newest" class="view-all">See more →</a>
+        </div>
+        <div class="product-grid" id="recentGrid"></div>
+      </section>
+    </div>
+
     <section class="section">
-      <div class="section-header">
-        <h2 class="section-title">Best <span>Sellers</span></h2>
-      </div>
-      <div class="product-grid" id="bestSellersGrid">
-        <!-- Products loaded via JS -->
-      </div>
-    </section>
-
-    <!-- Customer Reviews -->
-    <section class="section" style="background: var(--bg-secondary);">
-      <div class="section-header">
-        <h2 class="section-title">Customer <span>Stories</span></h2>
-      </div>
-      <div class="reviews-grid">
-        <div class="review-card">
-          <div class="review-user">
-            <img src="https://i.pravatar.cc/150?u=1" alt="User">
-            <div>
-              <h4>Rahul Sharma</h4>
-              <div class="review-stars">★★★★★</div>
-            </div>
+      <div class="container">
+        <div class="about-band">
+          <div>
+            <h2>About Bapi Digital</h2>
+            <p>We help photographers and creators with studio products, quality prints and apparel for shoots. Browse the shop, add what you need to your cart, and check out online or order on WhatsApp. We'll confirm availability, price and delivery with you.</p>
+            <a href="about.html" class="btn btn-outline">Learn more about us</a>
           </div>
-          <p class="review-text">"The print quality is absolutely stunning. Bapi Digital is now my go-to for all studio needs!"</p>
-        </div>
-        <div class="review-card">
-          <div class="review-user">
-            <img src="https://i.pravatar.cc/150?u=2" alt="User">
-            <div>
-              <h4>Priya Das</td>
-              <div class="review-stars">★★★★★</div>
-            </div>
-          </div>
-          <p class="review-text">"Amazing collection of clothes for shoots. The fabric is premium and the delivery was super fast."</p>
-        </div>
-        <div class="review-card">
-          <div class="review-user">
-            <img src="https://i.pravatar.cc/150?u=3" alt="User">
-            <div>
-              <h4>Amit Verma</h4>
-              <div class="review-stars">★★★★☆</div>
-            </div>
-          </div>
-          <p class="review-text">"Professional gear that actually works. Highly recommended for beginners and pros alike."</p>
         </div>
       </div>
     </section>
 
-    <!-- About Us -->
-    <section class="section">
-      <div class="about-container">
-        <img src="https://images.unsplash.com/photo-1542038784456-1ea8e935640e?q=80&w=1000" alt="Studio" class="about-image">
-        <div class="about-content">
-          <h2>Bapi Digital – Capture Moments, Create Memories</h2>
-          <p>With a passion for visual storytelling, we provide the tools and apparel that help photographers and creators bring their vision to life. From high-end studio gear to aesthetic outfits, we ensure every detail is perfect.</p>
-          <a href="about.html" class="btn-main" style="padding: 12px 24px; font-size: 1rem;">Learn More About Us</a>
+    <section class="section" id="contact">
+      <div class="container">
+        <div class="section-header"><h2>Get in touch</h2></div>
+        <div class="contact-grid">
+          <div class="contact-cards">
+            <div class="trust-item"><span style="font-size:1.4rem">💬</span><div><strong>WhatsApp</strong>
+              <span id="displayPhone">Loading…</span>
+              <a href="#" id="whatsappLink" target="_blank" rel="noopener" class="view-all">Chat with us →</a></div></div>
+            <div class="trust-item"><span style="font-size:1.4rem">📍</span><div><strong>Location</strong>
+              <span>4969+597, Dasipur, Odisha 759029</span></div></div>
+            <a href="feedback.html" class="btn btn-primary">Send us a message</a>
+          </div>
+          <div class="map-frame">
+            <iframe title="Bapi Digital location on Google Maps" src="https://maps.google.com/maps?q=4969%2B597,+Dasipur,+Odisha+759029&t=&z=15&ie=UTF8&iwloc=&output=embed" allowfullscreen="" loading="lazy"></iframe>
+          </div>
         </div>
       </div>
     </section>
-
-    <!-- Contact Section -->
-    <section class="section" id="contact" style="background: var(--bg-secondary);">
-      <div class="section-header">
-        <h2 class="section-title">Get In <span>Touch</span></h2>
-      </div>
-      <div class="contact-wrapper">
-        <div class="contact-info">
-          <div class="info-item">
-            <div class="icon">📞</div>
-            <div>
-              <strong>Phone</strong><br>
-              <span id="displayPhone">+91 9876543210</span>
-            </div>
-          </div>
-          <div class="info-item">
-            <div class="icon">💬</div>
-            <div>
-              <strong>WhatsApp</strong><br>
-              <a href="#" id="whatsappLink" target="_blank" style="color: var(--primary);">Chat with us now</a>
-            </div>
-          </div>
-           <div class="info-item">
-             <div class="icon">📍</div>
-             <div>
-               <strong>Location</strong><br>
-               <span>4969+597, Dasipur, Odisha 759029</span>
-             </div>
-           </div>
-         </div>
-         <div class="map-container">
-           <iframe src="https://maps.google.com/maps?q=4969%2B597,+Dasipur,+Odisha+759029&t=&z=15&ie=UTF8&iwloc=&output=embed" width="100%" height="100%" style="border:0;" allowfullscreen="" loading="lazy"></iframe>
-         </div>
-      </div>
-    </section>
-
   </main>
 
   <!-- Footer -->
-  <footer class="footer">
-    <div class="footer-grid">
-      <div class="footer-col">
-        <h4>Bapi Digital</h4>
-        <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 20px;">Your premium destination for photography studio gear and aesthetic apparel.</p>
-        <div class="social-links" style="display:flex; gap:15px; font-size:1.5rem;">
-          <a href="#">📸</a> <a href="#">📘</a> <a href="#">🐦</a>
-        </div>
+  <footer class="site-footer">
+    <div class="container footer-grid">
+      <div class="footer-col footer-about">
+        <a href="index.html" class="brand">
+          <img src="Logo.jpeg" class="logo-icon" alt="" width="36" height="36" loading="lazy">
+          <span class="brand-name">Bapi Digital</span>
+        </a>
+        <p>Photo studio products, prints, apparel and studio gear.</p>
+        <address class="footer-business" id="footerBusiness"></address>
       </div>
-       <div class="footer-col">
-         <h4>Quick Links</h4>
-         <ul class="footer-links">
-           <li><a href="index.html">Home</a></li>
-           <li><a href="about.html">About Us</a></li>
-           <li><a href="gallery.html">Gallery</a></li>
-           <li><a href="feedback.html">Feedback</a></li>
-           <li><a href="#contact">Contact Us</a></li>
-         </ul>
-       </div>
-
-       <div class="footer-col">
-         <h4>Support</h4>
-         <ul class="footer-links">
-           <li><a href="privacy.html">Privacy Policy</a></li>
-           <li><a href="terms.html">Terms of Service</a></li>
-           <li><a href="shipping.html">Shipping Policy</a></li>
-           <li><a href="#">Contact Support</a></li>
-         </ul>
-       </div>
-
+      <div class="footer-col">
+        <h4>Shop</h4>
+        <ul>
+          <li><a href="products.html">All products</a></li>
+          <li><a href="wishlist.html">Wishlist</a></li>
+          <li><a href="cart.html">Cart</a></li>
+          <li><a href="account.html#orders">My orders</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h4>Company</h4>
+        <ul>
+          <li><a href="about.html">About us</a></li>
+          <li><a href="gallery.html">Gallery</a></li>
+          <li><a href="feedback.html">Contact &amp; feedback</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h4>Policies</h4>
+        <ul>
+          <li><a href="terms.html">Terms &amp; Conditions</a></li>
+          <li><a href="privacy.html">Privacy Policy</a></li>
+          <li><a href="shipping.html">Shipping &amp; Delivery</a></li>
+          <li><a href="policy.html?type=RETURNS">Returns &amp; Refunds</a></li>
+          <li><a href="policy.html?type=CANCELLATION">Cancellation</a></li>
+          <li><a href="grievance.html">Grievance redressal</a></li>
+        </ul>
+      </div>
     </div>
-    <div class="footer-bottom">
-      &copy; 2026 Bapi Digital. All rights reserved. Designed for Excellence.
+    <div class="container footer-bottom">
+      <span>© <span id="footerYear"></span> Bapi Digital. All rights reserved.</span>
+      <span class="footer-contact" id="footerContact"></span>
     </div>
   </footer>
 

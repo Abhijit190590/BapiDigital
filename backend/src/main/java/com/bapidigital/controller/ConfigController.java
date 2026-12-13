@@ -8,7 +8,6 @@ import java.util.Map;
  
 @RestController
 @RequestMapping("/api/config")
-@CrossOrigin
 public class ConfigController {
  
     private final AdminConfigService configService;
@@ -20,7 +19,7 @@ public class ConfigController {
     @GetMapping("/whatsapp")
     public ResponseEntity<?> getWhatsAppNumber() {
         String number = configService.getWhatsAppNumber();
-        return ResponseEntity.ok(Map.of("whatsappNumber", number));
+        return ResponseEntity.ok(Map.of("whatsappNumber", number == null ? "" : number));
     }
 
     @GetMapping("/settings")

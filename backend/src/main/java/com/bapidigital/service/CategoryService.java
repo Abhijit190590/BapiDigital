@@ -19,8 +19,13 @@ public class CategoryService {
 
     public Category createCategory(Category category) {
         if (category.getName() == null || category.getName().isBlank()) {
-            throw new RuntimeException("Category name is required");
+            throw new IllegalArgumentException("Category name is required");
         }
+        category.setName(category.getName().trim());
+        if (categoryRepository.findByNameIgnoreCase(category.getName()).isPresent()) {
+            throw new IllegalArgumentException("A category with this name already exists");
+        }
+        category.setId(null);
         return categoryRepository.save(category);
     }
 

@@ -3,97 +3,161 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Terms of Service — Bapi Digital</title>
+  <title>Terms & Conditions — Bapi Digital</title>
   <link rel="stylesheet" href="css/style.css">
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📸</text></svg>">
+  <link rel="stylesheet" href="css/store.css">
+  <link rel="icon" href="Logo.jpeg">
+  <meta name="theme-color" content="#6366f1">
+  <meta property="og:site_name" content="Bapi Digital">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Terms & Conditions — Bapi Digital">
+  <meta property="og:description" content="Terms & Conditions — Bapi Digital">
+  <meta property="og:image" content="Logo.jpeg">
 </head>
 <body>
-
-  <!-- Navbar -->
-  <nav class="navbar">
-    <a href="index.html" class="nav-brand">
-      <img src="Logo.jpeg" class="logo-icon" alt="Bapi Digital Logo">
-      Bapi Digital
-    </a>
-
-    <div class="nav-search">
-      <span class="search-icon">🔍</span>
-      <input type="text" id="mainSearch" placeholder="Search for clothes, studio gear..." autocomplete="off">
-    </div>
-
-    <div class="nav-menu">
-      <ul class="nav-links">
-        <li><a href="index.html">Home</a></li>
-        <li><a href="about.html">About Us</a></li>
-        <li><a href="index.html#featured">Shop</a></li>
-        <li><a href="gallery.html">Gallery</a></li>
-        <li><a href="feedback.html">Feedback</a></li>
-      </ul>
-      
-      <div class="nav-icons">
-        <div class="theme-toggle" id="themeToggle">
-          <div class="toggle-circle"></div>
-        </div>
-        <a href="admin/login.html" class="icon-btn" title="Admin Login">👤</a>
-        <div class="icon-btn" id="cartBtn" title="Shopping Cart">
-          🛒
-          <span class="cart-count" id="cartCount">0</span>
-        </div>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div class="announcement-bar">🔒 Secure checkout · Store pickup · Order on WhatsApp too</div>
+  <header class="site-header">
+    <div class="container header-inner">
+      <button class="nav-toggle" id="navToggle" aria-label="Open menu" aria-expanded="false">☰</button>
+      <a href="index.html" class="brand" aria-label="Bapi Digital home">
+        <img src="Logo.jpeg" class="logo-icon" alt="" width="40" height="40">
+        <span class="brand-name">Bapi Digital</span>
+      </a>
+      <form class="header-search" role="search" action="products.html">
+        <input type="search" id="mainSearch" name="q" placeholder="Search products, categories…" aria-label="Search products" autocomplete="off">
+        <button type="submit" aria-label="Search">🔍</button>
+      </form>
+      <div class="header-actions">
+        <button class="icon-btn theme-toggle" id="themeToggle" type="button" aria-label="Switch light/dark theme">🌓</button>
+        <a href="account.html" class="icon-btn" id="accountBtn" aria-label="My account">👤</a>
+        <a href="wishlist.html" class="icon-btn" aria-label="Wishlist">♡<span class="badge" id="wishlistCount" hidden>0</span></a>
+        <a href="cart.html" class="icon-btn" id="cartBtn" aria-label="Cart">🛒<span class="badge" id="cartCount">0</span></a>
       </div>
     </div>
-    <button class="nav-toggle" id="navToggle">☰</button>
-  </nav>
+    <nav class="main-nav" id="navLinks" aria-label="Main">
+      <div class="container">
+        <ul class="nav-links">
+          <li><a href="index.html" data-page="index">Home</a></li>
+          <li><a href="products.html" data-page="products">Shop</a></li>
+          <li><a href="gallery.html" data-page="gallery">Gallery</a></li>
+          <li><a href="about.html" data-page="about">About</a></li>
+          <li><a href="feedback.html" data-page="feedback">Contact</a></li>
+        </ul>
+      </div>
+    </nav>
+  </header>
 
-  <main class="main-content" style="padding-top: 120px;">
-    <section class="section">
-      <div class="section-header" style="justify-content: center; text-align: center; flex-direction: column; gap: 10px;">
-        <h1 class="section-title">Terms of <span class="highlight">Service</span></h1>
-        <p style="color: var(--text-muted);">The rules and guidelines for using our services.</p>
+  <main id="main" class="main-content">
+    <div class="container">
+      <div class="page-head">
+        <nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Home</a> / Terms &amp; Conditions</nav>
+        <h1>Terms &amp; Conditions</h1>
+        <p>The terms that apply when you use this website and order from us.</p>
       </div>
-      
-      <div class="review-card" style="max-width: 800px; margin: 0 auto; padding: 40px; text-align: left; line-height: 1.8;">
-        <div id="policyContent" style="white-space: pre-line;">Loading policy...</div>
-      </div>
-    </section>
+      <article class="prose" id="policyContent">
+        <p class="updated">Last updated: December 2026</p>
+        <p>These Terms &amp; Conditions ("Terms") apply to your use of the Bapi Digital website and to any order you place with us. By browsing the site or placing an order, you agree to these Terms. If you do not agree, please do not use the site.</p>
+
+        <h2>1. About us</h2>
+        <p>Bapi Digital is a photo studio and retailer of studio products, photo prints, apparel and related goods, located at 4969+597, Dasipur, Odisha 759029, India. You can contact us through the <a href="feedback.html">Contact page</a> or on WhatsApp using the number shown on this site.</p>
+
+        <h2>2. How ordering works</h2>
+        <ul>
+          <li>Placing an order (online, pay on delivery or pickup, or on WhatsApp) is a <strong>request to buy</strong>.</li>
+          <li>A contract is formed when we confirm your order. You can follow its status in <a href="account.html#orders">My orders</a>.</li>
+          <li>We may decline or cancel an order, for example if an item is unavailable, a price was shown in error, or delivery to your address is not possible. If you have already paid for an order we cancel, we will refund you in full.</li>
+        </ul>
+
+        <h2>3. Prices and payment</h2>
+        <ul>
+          <li>All prices are in Indian Rupees (₹). Delivery charges are shown at checkout before you pay. Prices include applicable taxes.</li>
+          <li>Online payments are processed by Razorpay; we never see or store your card or bank details. Where offered, you can also pay on delivery, at the store, or as agreed on WhatsApp.</li>
+          <li>Sale prices apply only while shown on the website at the time of your order request.</li>
+        </ul>
+
+        <h2>4. Product information</h2>
+        <p>We try to describe and photograph products accurately. Colours may look slightly different on your screen, and handmade or printed items may vary a little. Stock levels shown on the site are indicative and are confirmed when we accept your order.</p>
+
+        <h2>5. Delivery</h2>
+        <p>Delivery options, charges and timelines depend on your location and are shown at checkout; you can also collect from our store. See our <a href="shipping.html">Shipping &amp; Returns</a> page for details.</p>
+
+        <h2>6. Returns, cancellations and refunds</h2>
+        <ul>
+          <li>You may cancel an order from your account before it is packed.</li>
+          <li>If an item arrives damaged, defective or different from what you ordered, contact us within 48 hours of delivery with photos, and we will arrange a replacement or refund.</li>
+          <li>Unused items in their original condition can be returned within 7 days of delivery, as described on our <a href="shipping.html">Shipping &amp; Returns</a> page.</li>
+          <li>Custom or personalised items (for example prints made from your photos) cannot be returned unless they are damaged or defective.</li>
+          <li>Approved refunds are made to the original payment method, normally within 7 working days.</li>
+        </ul>
+
+        <h2>7. Your photos and content</h2>
+        <p>If you send us photos to print or edit, you confirm that you own them or have permission to use them. You keep ownership of your photos; we use them only to complete your order. We may decline content that is unlawful or infringes someone else's rights.</p>
+
+        <h2>8. Website use</h2>
+        <p>Please do not misuse the website, attempt to access the admin area or other parts you are not authorised to use, or interfere with its operation. Text, images and design on this site belong to Bapi Digital unless stated otherwise and may not be copied for commercial use without permission.</p>
+
+        <h2>9. Liability</h2>
+        <p>Nothing in these Terms limits your rights as a consumer under Indian law, including the Consumer Protection Act, 2019. To the extent the law allows, our liability for any order is limited to the amount you paid for that order, and we are not liable for indirect or unforeseeable losses.</p>
+
+        <h2>10. Privacy</h2>
+        <p>How we handle your personal information is explained in our <a href="privacy.html">Privacy Policy</a>.</p>
+
+        <h2>11. Governing law</h2>
+        <p>These Terms are governed by the laws of India. Any dispute will be subject to the jurisdiction of the courts in Odisha.</p>
+
+        <h2>12. Changes and contact</h2>
+        <p>We may update these Terms from time to time; the version on this page at the time of your order applies to that order. Questions? Reach us through the <a href="feedback.html">Contact page</a> or on WhatsApp.</p>
+      </article>
+    </div>
   </main>
 
-  <footer class="footer">
-    <div class="footer-grid">
-      <div class="footer-col">
-        <h4>Bapi Digital</h4>
-        <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 20px;">Your premium destination for photography studio gear and aesthetic apparel.</p>
-        <div class="social-links" style="display:flex; gap:15px; font-size:1.5rem;">
-          <a href="#">📸</a> <a href="#">📘</a> <a href="#">🐦</a>
-        </div>
+  <footer class="site-footer">
+    <div class="container footer-grid">
+      <div class="footer-col footer-about">
+        <a href="index.html" class="brand">
+          <img src="Logo.jpeg" class="logo-icon" alt="" width="36" height="36" loading="lazy">
+          <span class="brand-name">Bapi Digital</span>
+        </a>
+        <p>Photo studio products, prints, apparel and studio gear.</p>
+        <address class="footer-business" id="footerBusiness"></address>
       </div>
       <div class="footer-col">
-        <h4>Quick Links</h4>
-        <ul class="footer-links">
-          <li><a href="index.html">Home</a></li>
-          <li><a href="about.html">About Us</a></li>
-          <li><a href="gallery.html">Gallery</a></li>
-          <li><a href="feedback.html">Feedback</a></li>
+        <h4>Shop</h4>
+        <ul>
+          <li><a href="products.html">All products</a></li>
+          <li><a href="wishlist.html">Wishlist</a></li>
+          <li><a href="cart.html">Cart</a></li>
+          <li><a href="account.html#orders">My orders</a></li>
         </ul>
       </div>
       <div class="footer-col">
-        <h4>Support</h4>
-        <ul class="footer-links">
+        <h4>Company</h4>
+        <ul>
+          <li><a href="about.html">About us</a></li>
+          <li><a href="gallery.html">Gallery</a></li>
+          <li><a href="feedback.html">Contact &amp; feedback</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h4>Policies</h4>
+        <ul>
+          <li><a href="terms.html">Terms &amp; Conditions</a></li>
           <li><a href="privacy.html">Privacy Policy</a></li>
-          <li><a href="terms.html" class="active">Terms of Service</a></li>
-          <li><a href="shipping.html">Shipping Policy</a></li>
-          <li><a href="#">Contact Support</a></li>
+          <li><a href="shipping.html">Shipping &amp; Delivery</a></li>
+          <li><a href="policy.html?type=RETURNS">Returns &amp; Refunds</a></li>
+          <li><a href="policy.html?type=CANCELLATION">Cancellation</a></li>
+          <li><a href="grievance.html">Grievance redressal</a></li>
         </ul>
       </div>
     </div>
-    <div class="footer-bottom">
-      &copy; 2026 Bapi Digital. All rights reserved. Designed for Excellence.
+    <div class="container footer-bottom">
+      <span>© <span id="footerYear"></span> Bapi Digital. All rights reserved.</span>
+      <span class="footer-contact" id="footerContact"></span>
     </div>
   </footer>
 
   <script src="js/api.js"></script>
   <script src="js/common.js"></script>
-  <script>
-    // Any terms page specific logic can go here
-  </script>
 </body>
 </html>

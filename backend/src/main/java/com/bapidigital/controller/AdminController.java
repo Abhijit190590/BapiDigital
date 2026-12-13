@@ -11,36 +11,52 @@ import java.util.Map;
 
 @RestController
 @RequestMapping("/api/admin")
-@CrossOrigin
 public class AdminController {
 
     private final ProductService productService;
     private final AdminConfigService configService;
+    private final com.bapidigital.service.AuditService audit;
 
-    public AdminController(ProductService productService, AdminConfigService configService) {
+    public AdminController(ProductService productService, AdminConfigService configService,
+                           com.bapidigital.service.AuditService audit) {
+        this.audit = audit;
         this.productService = productService;
         this.configService = configService;
     }
 
     // ========== Product Management ==========
 
+    @GetMapping("/products")
+    public ResponseEntity<?> listProducts(@RequestParam(defaultValue = "0") int page,
+                                          @RequestParam(defaultValue = "500") int size) {
+        return ResponseEntity.ok(productService.getAllForAdmin(page, size));
+    }
+
+    @PutMapping("/products/{id}/moderation")
+    public ResponseEntity<Product> moderate(@PathVariable String id, @RequestBody Map<String, Object> body) {
+        Product p = productService.moderate(id, Boolean.TRUE.equals(body.get("hidden")), (String) body.get("note"));
+        audit.warn(p.getHidden() ? "PRODUCT_HIDDEN" : "PRODUCT_SHOWN", id, (String) body.get("note"));
+        return ResponseEntity.ok(p);
+    }
+
     @PostMapping("/products")
     public ResponseEntity<Product> createProduct(@RequestBody Product product) {
-        return ResponseEntity.ok(productService.createProduct(product));
+        Product saved = productService.createProduct(product);
+        audit.info("PRODUCT_CREATED", saved.getId(), saved.getName());
+        return ResponseEntity.ok(saved);
     }
 
     @PutMapping("/products/{id}")
     public ResponseEntity<?> updateProduct(@PathVariable String id, @RequestBody Product product) {
-        try {
-            return ResponseEntity.ok(productService.updateProduct(id, product));
-        } catch (RuntimeException e) {
-            return ResponseEntity.notFound().build();
-        }
+        Product saved = productService.updateProduct(id, product);
+        audit.info("PRODUCT_UPDATED", id, saved.getName());
+        return ResponseEntity.ok(saved);
     }
 
     @DeleteMapping("/products/{id}")
     public ResponseEntity<?> deleteProduct(@PathVariable String id) {
         productService.deleteProduct(id);
+        audit.warn("PRODUCT_DELETED", id, null);
         return ResponseEntity.ok(Map.of("message", "Product deleted successfully"));
     }
 
@@ -60,7 +76,7 @@ public class AdminController {
         String whatsapp = configService.getWhatsAppNumber();
         return ResponseEntity.ok(Map.of(
                 "totalProducts", productCount,
-                "whatsappNumber", whatsapp
+                "whatsappNumber", whatsapp == null ? "" : whatsapp
         ));
     }
 }

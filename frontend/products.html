@@ -3,101 +3,142 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="Bapi Digital - Explore our complete collection of studio products.">
+  <meta name="description" content="Shop all Bapi Digital products: studio gear, photo prints and apparel. Filter by category and price.">
   <title>All Products — Bapi Digital</title>
   <link rel="stylesheet" href="css/style.css">
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📸</text></svg>">
+  <link rel="stylesheet" href="css/store.css">
+  <link rel="icon" href="Logo.jpeg">
+  <meta name="theme-color" content="#6366f1">
+  <meta property="og:site_name" content="Bapi Digital">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="All Products — Bapi Digital">
+  <meta property="og:description" content="Shop all Bapi Digital products: studio gear, photo prints and apparel. Filter by category and price.">
+  <meta property="og:image" content="Logo.jpeg">
 </head>
 <body>
-
-  <!-- Loading Spinner -->
-  <div class="loader" id="pageLoader">
-    <div class="spinner"></div>
-  </div>
-
-  <!-- Navbar -->
-    <nav class="navbar">
-      <a href="index.html" class="nav-brand">
-        <img src="Logo.jpeg" class="logo-icon" alt="Bapi Digital Logo">
-        Bapi Digital
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div class="announcement-bar">🔒 Secure checkout · Store pickup · Order on WhatsApp too</div>
+  <header class="site-header">
+    <div class="container header-inner">
+      <button class="nav-toggle" id="navToggle" aria-label="Open menu" aria-expanded="false">☰</button>
+      <a href="index.html" class="brand" aria-label="Bapi Digital home">
+        <img src="Logo.jpeg" class="logo-icon" alt="" width="40" height="40">
+        <span class="brand-name">Bapi Digital</span>
       </a>
-
-    <div class="nav-search">
-      <span class="search-icon">🔍</span>
-      <input type="text" id="mainSearch" placeholder="Search for clothes, studio gear..." autocomplete="off">
+      <form class="header-search" role="search" action="products.html">
+        <input type="search" id="mainSearch" name="q" placeholder="Search products, categories…" aria-label="Search products" autocomplete="off">
+        <button type="submit" aria-label="Search">🔍</button>
+      </form>
+      <div class="header-actions">
+        <button class="icon-btn theme-toggle" id="themeToggle" type="button" aria-label="Switch light/dark theme">🌓</button>
+        <a href="account.html" class="icon-btn" id="accountBtn" aria-label="My account">👤</a>
+        <a href="wishlist.html" class="icon-btn" aria-label="Wishlist">♡<span class="badge" id="wishlistCount" hidden>0</span></a>
+        <a href="cart.html" class="icon-btn" id="cartBtn" aria-label="Cart">🛒<span class="badge" id="cartCount">0</span></a>
+      </div>
     </div>
-
-    <div class="nav-menu">
-       <ul class="nav-links">
-          <li><a href="index.html">Home</a></li>
-          <li><a href="about.html">About</a></li>
-          <li><a href="products.html" class="active">Shop</a></li>
-          <li><a href="gallery.html">Gallery</a></li>
-          <li><a href="feedback.html">Feedback</a></li>
-          <li><a href="index.html#contact">Contact</a></li>
+    <nav class="main-nav" id="navLinks" aria-label="Main">
+      <div class="container">
+        <ul class="nav-links">
+          <li><a href="index.html" data-page="index">Home</a></li>
+          <li><a href="products.html" data-page="products" class="active" aria-current="page">Shop</a></li>
+          <li><a href="gallery.html" data-page="gallery">Gallery</a></li>
+          <li><a href="about.html" data-page="about">About</a></li>
+          <li><a href="feedback.html" data-page="feedback">Contact</a></li>
         </ul>
+      </div>
+    </nav>
+  </header>
 
-      <div class="nav-icons">
-        <div class="theme-toggle" id="themeToggle">
-          <div class="toggle-circle"></div>
-        </div>
-        <a href="admin/login.html" class="icon-btn" title="Admin Login">👤</a>
-        <div class="icon-btn" id="cartBtn" title="Shopping Cart">
-          🛒
-          <span class="cart-count" id="cartCount">0</span>
-        </div>
+  <main id="main" class="main-content">
+    <div class="container">
+      <div class="page-head">
+        <nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Home</a> / Shop</nav>
+        <h1 id="shopTitle">All products</h1>
+      </div>
+      <div class="shop-layout">
+        <aside class="filters" id="filters" aria-label="Filters">
+          <h3>Filters <button class="link-btn" id="clearFilters" type="button">Clear all</button></h3>
+          <div class="filter-group">
+            <h4>Category</h4>
+            <div id="categoryFilters"></div>
+          </div>
+          <div class="filter-group">
+            <h4>Price (₹)</h4>
+            <div class="price-inputs">
+              <input type="number" id="minPrice" min="0" placeholder="Min" aria-label="Minimum price">
+              <span>–</span>
+              <input type="number" id="maxPrice" min="0" placeholder="Max" aria-label="Maximum price">
+            </div>
+          </div>
+          <div class="filter-group">
+            <h4>Availability</h4>
+            <label class="filter-option"><input type="checkbox" id="inStockOnly"> In stock only</label>
+            <label class="filter-option"><input type="checkbox" id="onSaleOnly"> On sale</label>
+          </div>
+        </aside>
+        <section aria-label="Products">
+          <div class="shop-toolbar">
+            <button class="btn btn-outline filters-toggle" id="filtersToggle" type="button" aria-controls="filters" aria-expanded="false">⚙️ Filters</button>
+            <span class="result-count" id="resultCount" aria-live="polite"></span>
+            <div class="toolbar-right">
+              <label for="sortSelect" class="result-count">Sort</label>
+              <select id="sortSelect" class="select">
+                <option value="newest">Newest</option>
+                <option value="price-asc">Price: low to high</option>
+                <option value="price-desc">Price: high to low</option>
+                <option value="name">Name: A–Z</option>
+              </select>
+            </div>
+          </div>
+          <div class="product-grid" id="productsGrid"></div>
+          <nav class="pagination" id="pagination" aria-label="Pages"></nav>
+        </section>
       </div>
     </div>
-    
-    <button class="nav-toggle" id="navToggle">☰</button>
-  </nav>
-
-  <main class="main-content" style="padding-top: 100px;">
-    <section class="section">
-      <div class="section-header" style="display: flex; justify-content: center; text-align: center; flex-direction: column; align-items: center; gap: 10px;">
-        <h2 class="section-title">Our <span class="highlight">Full Collection</span></h2>
-        <p style="color: var(--text-muted); max-width: 600px;">Browse through all our professional studio gear and aesthetic apparel.</p>
-      </div>
-      
-      <div class="product-grid" id="productsGrid">
-        <!-- Products loaded via JS -->
-      </div>
-    </section>
   </main>
 
-  <footer class="footer">
-    <div class="footer-grid">
-      <div class="footer-col">
-        <h4>Bapi Digital</h4>
-        <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 20px;">Your premium destination for photography studio gear and aesthetic apparel.</p>
-        <div class="social-links" style="display:flex; gap:15px; font-size:1.5rem;">
-          <a href="#">📸</a> <a href="#">📘</a> <a href="#">🐦</a>
-        </div>
+  <footer class="site-footer">
+    <div class="container footer-grid">
+      <div class="footer-col footer-about">
+        <a href="index.html" class="brand">
+          <img src="Logo.jpeg" class="logo-icon" alt="" width="36" height="36" loading="lazy">
+          <span class="brand-name">Bapi Digital</span>
+        </a>
+        <p>Photo studio products, prints, apparel and studio gear.</p>
+        <address class="footer-business" id="footerBusiness"></address>
       </div>
-       <div class="footer-col">
-          <h4>Quick Links</h4>
-          <ul class="footer-links">
-            <li><a href="index.html">Home</a></li>
-            <li><a href="about.html">About Us</a></li>
-            <li><a href="products.html">Shop</a></li>
-            <li><a href="gallery.html">Gallery</a></li>
-            <li><a href="feedback.html">Feedback</a></li>
-            <li><a href="index.html#contact">Contact Us</a></li>
-          </ul>
-        </div>
-
-       <div class="footer-col">
-          <h4>Support</h4>
-          <ul class="footer-links">
-            <li><a href="privacy.html">Privacy Policy</a></li>
-            <li><a href="terms.html">Terms of Service</a></li>
-            <li><a href="shipping.html">Shipping Policy</a></li>
-            <li><a href="#">Contact Support</a></li>
-          </ul>
-        </div>
+      <div class="footer-col">
+        <h4>Shop</h4>
+        <ul>
+          <li><a href="products.html">All products</a></li>
+          <li><a href="wishlist.html">Wishlist</a></li>
+          <li><a href="cart.html">Cart</a></li>
+          <li><a href="account.html#orders">My orders</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h4>Company</h4>
+        <ul>
+          <li><a href="about.html">About us</a></li>
+          <li><a href="gallery.html">Gallery</a></li>
+          <li><a href="feedback.html">Contact &amp; feedback</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h4>Policies</h4>
+        <ul>
+          <li><a href="terms.html">Terms &amp; Conditions</a></li>
+          <li><a href="privacy.html">Privacy Policy</a></li>
+          <li><a href="shipping.html">Shipping &amp; Delivery</a></li>
+          <li><a href="policy.html?type=RETURNS">Returns &amp; Refunds</a></li>
+          <li><a href="policy.html?type=CANCELLATION">Cancellation</a></li>
+          <li><a href="grievance.html">Grievance redressal</a></li>
+        </ul>
+      </div>
     </div>
-    <div class="footer-bottom">
-      &copy; 2026 Bapi Digital. All rights reserved. Designed for Excellence.
+    <div class="container footer-bottom">
+      <span>© <span id="footerYear"></span> Bapi Digital. All rights reserved.</span>
+      <span class="footer-contact" id="footerContact"></span>
     </div>
   </footer>
 

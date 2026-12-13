@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex">
+  <title>Checkout — Bapi Digital</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/store.css">
+  <link rel="stylesheet" href="css/account.css">
+  <link rel="icon" href="Logo.jpeg">
+  <meta name="theme-color" content="#6366f1">
+  <meta property="og:site_name" content="Bapi Digital">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Checkout — Bapi Digital">
+  <meta property="og:description" content="Checkout — Bapi Digital">
+  <meta property="og:image" content="Logo.jpeg">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div class="announcement-bar">🔒 Secure checkout · Easy returns · Store pickup available</div>
+  <header class="site-header">
+    <div class="container header-inner">
+      <button class="nav-toggle" id="navToggle" aria-label="Open menu" aria-expanded="false">☰</button>
+      <a href="index.html" class="brand" aria-label="Bapi Digital home">
+        <img src="Logo.jpeg" class="logo-icon" alt="" width="40" height="40">
+        <span class="brand-name">Bapi Digital</span>
+      </a>
+      <form class="header-search" role="search" action="products.html">
+        <input type="search" id="mainSearch" name="q" placeholder="Search products, categories…" aria-label="Search products" autocomplete="off">
+        <button type="submit" aria-label="Search">🔍</button>
+      </form>
+      <div class="header-actions">
+        <button class="icon-btn theme-toggle" id="themeToggle" type="button" aria-label="Switch light/dark theme">🌓</button>
+        <a href="account.html" class="icon-btn" id="accountBtn" aria-label="My account">👤</a>
+        <a href="wishlist.html" class="icon-btn" aria-label="Wishlist">♡<span class="badge" id="wishlistCount" hidden>0</span></a>
+        <a href="cart.html" class="icon-btn" id="cartBtn" aria-label="Cart">🛒<span class="badge" id="cartCount">0</span></a>
+      </div>
+    </div>
+    <nav class="main-nav" id="navLinks" aria-label="Main">
+      <div class="container">
+        <ul class="nav-links">
+          <li><a href="index.html" data-page="index">Home</a></li>
+          <li><a href="products.html" data-page="products">Shop</a></li>
+          <li><a href="gallery.html" data-page="gallery">Gallery</a></li>
+          <li><a href="about.html" data-page="about">About</a></li>
+          <li><a href="feedback.html" data-page="feedback">Contact</a></li>
+        </ul>
+      </div>
+    </nav>
+  </header>
+
+  <main id="main" class="main-content">
+    <div class="container">
+      <div class="page-head">
+        <nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Home</a> / <a href="cart.html">Cart</a> / Checkout</nav>
+        <h1>Checkout</h1>
+      </div>
+      <div id="needLogin" class="panel" hidden>
+        <h2>Sign in to place your order</h2>
+        <p>An account lets you track orders, download invoices and request returns.</p>
+        <a class="btn btn-primary" href="account.html?next=checkout.html">Sign in or create account</a>
+        <p class="muted" id="waOnlyHint" style="margin-top:12px"></p>
+      </div>
+      <div class="cart-layout" id="checkoutLayout" hidden>
+        <form id="checkoutForm" novalidate>
+          <section class="panel"><h2>1. How do you want to receive it?</h2>
+            <div class="choice-list" id="fulfilChoices"></div>
+            <div id="addressBox"></div>
+          </section>
+          <section class="panel"><h2>2. Payment</h2>
+            <div class="choice-list" id="payChoices"></div>
+          </section>
+          <section class="panel"><h2>3. Review</h2>
+            <div class="form-field"><label for="coNote">Note for us (optional)</label>
+              <textarea id="coNote" rows="2" maxlength="300"></textarea></div>
+            <label class="consent"><input type="checkbox" id="coTerms">
+              <span>I agree to the <a href="policy.html?type=TERMS" target="_blank">Terms</a>,
+              <a href="policy.html?type=RETURNS" target="_blank">Returns &amp; Refunds</a> and
+              <a href="policy.html?type=CANCELLATION" target="_blank">Cancellation</a> policies.</span></label>
+          </section>
+        </form>
+        <aside class="summary" aria-labelledby="sumTitle">
+          <h2 id="sumTitle">Order summary</h2>
+          <div id="sumLines" class="sum-lines"></div>
+          <div class="summary-row"><span>Subtotal</span><span id="sumSubtotal">₹0</span></div>
+          <div class="summary-row"><span>Delivery</span><span id="sumShipping">₹0</span></div>
+          <div class="summary-row total"><span>Total</span><span id="sumTotal">₹0</span></div>
+          <p class="summary-note">Prices include GST where applicable. The final amount is confirmed by our server.</p>
+          <button class="btn btn-primary btn-lg btn-block" id="placeBtn" type="button">Place order</button>
+          <p class="summary-note" id="testModeNote" hidden>⚠️ Payments are in TEST mode — no real money is charged.</p>
+        </aside>
+      </div>
+    </div>
+
+  </main>
+  <footer class="site-footer">
+    <div class="container footer-grid">
+      <div class="footer-col footer-about">
+        <a href="index.html" class="brand">
+          <img src="Logo.jpeg" class="logo-icon" alt="" width="36" height="36" loading="lazy">
+          <span class="brand-name">Bapi Digital</span>
+        </a>
+        <p>Photo studio products, prints, apparel and studio gear.</p>
+        <address class="footer-business" id="footerBusiness"></address>
+      </div>
+      <div class="footer-col">
+        <h4>Shop</h4>
+        <ul>
+          <li><a href="products.html">All products</a></li>
+          <li><a href="wishlist.html">Wishlist</a></li>
+          <li><a href="cart.html">Cart</a></li>
+          <li><a href="account.html#orders">My orders</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h4>Company</h4>
+        <ul>
+          <li><a href="about.html">About us</a></li>
+          <li><a href="gallery.html">Gallery</a></li>
+          <li><a href="feedback.html">Contact &amp; feedback</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h4>Policies</h4>
+        <ul>
+          <li><a href="terms.html">Terms &amp; Conditions</a></li>
+          <li><a href="privacy.html">Privacy Policy</a></li>
+          <li><a href="shipping.html">Shipping &amp; Delivery</a></li>
+          <li><a href="policy.html?type=RETURNS">Returns &amp; Refunds</a></li>
+          <li><a href="policy.html?type=CANCELLATION">Cancellation</a></li>
+          <li><a href="grievance.html">Grievance redressal</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="container footer-bottom">
+      <span>© <span id="footerYear"></span> Bapi Digital. All rights reserved.</span>
+      <span class="footer-contact" id="footerContact"></span>
+    </div>
+  </footer>
+  <script src="js/api.js"></script>
+  <script src="js/common.js"></script>
+  <script src="js/checkout.js"></script>
+</body>
+</html>

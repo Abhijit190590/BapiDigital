@@ -13,7 +13,13 @@ public interface ProductRepository extends MongoRepository<Product, String> {
 
     Page<Product> findAllByOrderByCreatedAtDesc(Pageable pageable);
 
-    @Query("{ $or: [ " +
+    @Query(value = "{ 'hidden': { $ne: true } }", sort = "{ 'createdAt': -1 }")
+    Page<Product> findVisible(Pageable pageable);
+
+    @Query("{ 'hidden': { $ne: true }, 'category': { $regex: ?0, $options: 'i' } }")
+    List<Product> findVisibleByCategory(String categoryRegex);
+
+    @Query("{ 'hidden': { $ne: true }, $or: [ " +
            "{ 'name': { $regex: ?0, $options: 'i' } }, " +
            "{ 'description': { $regex: ?0, $options: 'i' } }, " +
            "{ 'category': { $regex: ?0, $options: 'i' } } " +

@@ -1,0 +1,191 @@
+package com.bapidigital.service;
+
+import com.bapidigital.config.ApiException;
+import com.bapidigital.model.Customer;
+import com.bapidigital.repository.CustomerRepository;
+import com.bapidigital.security.JwtTokenProvider;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+
+import java.time.LocalDateTime;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.NoSuchElementException;
+
+/** Customer registration, login and profile. */
+@Service
+public class CustomerService {
+
+    private final CustomerRepository repo;
+    private final PasswordEncoder encoder;
+    private final JwtTokenProvider jwt;
+    private final LoginAttemptService attempts;
+    private final AuditService audit;
+    private final LegalService legal;
+
+    public CustomerService(CustomerRepository repo, PasswordEncoder encoder, JwtTokenProvider jwt,
+                           LoginAttemptService attempts, AuditService audit, LegalService legal) {
+        this.legal = legal;
+        this.repo = repo;
+        this.encoder = encoder;
+        this.jwt = jwt;
+        this.attempts = attempts;
+        this.audit = audit;
+    }
+
+    public Customer get(String id) {
+        return repo.findById(id).orElseThrow(() -> new NoSuchElementException("Customer not found"));
+    }
+
+    private Map<String, Object> session(Customer c) {
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("token", jwt.generateToken(c.getId(), "CUSTOMER", JwtTokenProvider.CUSTOMER, c.getTokenVersion()));
+        m.put("customer", c);
+        return m;
+    }
+
+    static String cleanEmail(String email) {
+        String e = email == null ? "" : email.trim().toLowerCase();
+        if (!e.matches("[^@\\s]+@[^@\\s]+\\.[^@\\s]+") || e.length() > 120) {
+            throw new IllegalArgumentException("Please enter a valid email address");
+        }
+        return e;
+    }
+
+    static String cleanPhone(String phone) {
+        String p = phone == null ? "" : phone.replaceAll("[\\s()-]", "");
+        if (!p.matches("\\+?\\d{10,13}")) throw new IllegalArgumentException("Please enter a valid phone number");
+        return p;
+    }
+
+    /** Creates an account. The customer must accept the current Terms and Privacy Policy. */
+    public Map<String, Object> register(String name, String email, String phone, String password,
+                                        boolean acceptTerms, boolean marketingOptIn,
+                                        Integer termsVersion, Integer privacyVersion) {
+        if (!acceptTerms) throw new IllegalArgumentException("Please accept the Terms & Conditions and Privacy Policy");
+        if (name == null || name.isBlank() || name.length() > 80) throw new IllegalArgumentException("Please enter your name");
+        String e = cleanEmail(email);
+        PasswordPolicy.check(password);
+        if (repo.findByEmail(e).isPresent()) throw ApiException.conflict("An account with this email already exists. Please log in.");
+        Customer c = new Customer();
+        c.setName(name.trim());
+        c.setEmail(e);
+        c.setPhone(phone == null || phone.isBlank() ? null : cleanPhone(phone));
+        c.setPasswordHash(encoder.encode(password));
+        c.setMarketingOptIn(marketingOptIn);
+        // Record the versions actually in force now, not what the browser claims
+        c.getConsents().add(consent("TERMS", legal.currentVersion("TERMS"), true));
+        c.getConsents().add(consent("PRIVACY", legal.currentVersion("PRIVACY"), true));
+        c.getConsents().add(consent("MARKETING", null, marketingOptIn));
+        c.setLastLoginAt(LocalDateTime.now());
+        c = repo.save(c);
+        audit.recordAs("INFO", e, "CUSTOMER_REGISTERED", null);
+        return session(c);
+    }
+
+    public Map<String, Object> login(String email, String password) {
+        String e = email == null ? "" : email.trim().toLowerCase();
+        String key = "customer:" + e;
+        attempts.checkAllowed(key);
+        Customer c = repo.findByEmail(e).orElse(null);
+        if (c == null || c.getPasswordHash() == null || !encoder.matches(password, c.getPasswordHash())) {
+            attempts.failed(key, "CUSTOMER");
+            throw ApiException.unauthorized("Invalid email or password");
+        }
+        if (!c.isActive()) throw ApiException.forbidden("This account has been suspended. Please contact support.");
+        attempts.succeeded(key);
+        c.setLastLoginAt(LocalDateTime.now());
+        return session(repo.save(c));
+    }
+
+    /** Policies (TERMS / PRIVACY) whose current version asks for re-acceptance and this customer has not accepted. */
+    public java.util.List<Map<String, Object>> pendingPolicies(String id) {
+        Customer c = get(id);
+        java.util.List<Map<String, Object>> out = new java.util.ArrayList<>();
+        for (String t : new String[]{"TERMS", "PRIVACY"}) {
+            legal.current(t).filter(p -> p.isRequiresReconsent()).ifPresent(p -> {
+                boolean accepted = c.getConsents().stream().anyMatch(r -> t.equals(r.getType()) && r.isGranted()
+                        && r.getPolicyVersion() != null && r.getPolicyVersion() >= p.getVersion());
+                if (!accepted) out.add(Map.of("type", t, "version", p.getVersion(), "title", p.getTitle()));
+            });
+        }
+        return out;
+    }
+
+    static Customer.ConsentRecord consent(String type, Integer version, boolean granted) {
+        Customer.ConsentRecord r = new Customer.ConsentRecord();
+        r.setType(type);
+        r.setPolicyVersion(version);
+        r.setGranted(granted);
+        r.setIp(AuditService.clientIp());
+        return r;
+    }
+
+    /** Data correction: name, phone and saved addresses. Email changes go through support. */
+    public Customer updateProfile(String id, String name, String phone, java.util.List<Customer.Address> addresses) {
+        Customer c = get(id);
+        if (name != null) {
+            if (name.isBlank() || name.length() > 80) throw new IllegalArgumentException("Please enter your name");
+            c.setName(name.trim());
+        }
+        if (phone != null) c.setPhone(phone.isBlank() ? null : cleanPhone(phone));
+        if (addresses != null) {
+            if (addresses.size() > 5) throw new IllegalArgumentException("You can save up to 5 addresses");
+            for (Customer.Address a : addresses) validateAddress(a);
+            c.setAddresses(addresses);
+        }
+        audit.info("CUSTOMER_PROFILE_UPDATED", id, null);
+        return repo.save(c);
+    }
+
+    public static void validateAddress(Customer.Address a) {
+        if (a == null || blank(a.getName()) || blank(a.getLine1()) || blank(a.getCity()) || blank(a.getState())
+                || a.getPincode() == null || !a.getPincode().matches("\\d{6}")) {
+            throw new IllegalArgumentException("Address needs name, address line, city, state and a 6-digit PIN code");
+        }
+        if (a.getPhone() != null && !a.getPhone().isBlank()) a.setPhone(cleanPhone(a.getPhone()));
+    }
+
+    private static boolean blank(String s) { return s == null || s.isBlank(); }
+
+    public Map<String, Object> changePassword(String id, String oldPassword, String newPassword) {
+        Customer c = get(id);
+        if (oldPassword == null || !encoder.matches(oldPassword, c.getPasswordHash())) {
+            audit.warn("CUSTOMER_PASSWORD_CHANGE_FAILED", id, "Wrong current password");
+            throw new IllegalArgumentException("Current password is incorrect");
+        }
+        PasswordPolicy.check(newPassword);
+        c.setPasswordHash(encoder.encode(newPassword));
+        c.setTokenVersion(c.getTokenVersion() + 1);
+        audit.info("CUSTOMER_PASSWORD_CHANGED", id, null);
+        return session(repo.save(c));
+    }
+
+    /** Signs the customer out on every device. */
+    public void logoutEverywhere(String id) {
+        Customer c = get(id);
+        c.setTokenVersion(c.getTokenVersion() + 1);
+        repo.save(c);
+    }
+
+    /** Consent management: grant or withdraw MARKETING or COOKIES consent; the history is kept. */
+    public Customer setConsent(String id, String type, boolean granted) {
+        if (!"MARKETING".equals(type) && !"COOKIES".equals(type)) {
+            throw new IllegalArgumentException("Only marketing and cookie consent can be changed here");
+        }
+        Customer c = get(id);
+        c.getConsents().add(consent(type, null, granted));
+        if ("MARKETING".equals(type)) c.setMarketingOptIn(granted);
+        audit.info("CONSENT_" + (granted ? "GRANTED" : "WITHDRAWN"), id, type);
+        return repo.save(c);
+    }
+
+    /** Records acceptance of a new policy version (shown to the customer after a policy update). */
+    public Customer acceptPolicy(String id, String type, int version) {
+        if (!"TERMS".equals(type) && !"PRIVACY".equals(type)) throw new IllegalArgumentException("Unknown policy");
+        Customer c = get(id);
+        c.getConsents().add(consent(type, version, true));
+        audit.info("POLICY_ACCEPTED", id, type + " v" + version);
+        return repo.save(c);
+    }
+}

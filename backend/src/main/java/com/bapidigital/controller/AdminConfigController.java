@@ -8,7 +8,6 @@ import java.util.Map;
  
 @RestController
 @RequestMapping("/api/admin/config")
-@CrossOrigin
 public class AdminConfigController {
  
     private final AdminConfigService configService;

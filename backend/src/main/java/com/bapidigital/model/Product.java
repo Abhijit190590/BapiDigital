@@ -17,11 +17,35 @@ public class Product {
 
     private Double price;
 
+    /** Optional discounted price; must be lower than price. Null = no sale. */
+    private Double salePrice;
+
+    /** Units in stock. Null = not tracked (always available); 0 = out of stock. */
+    private Integer stock;
+
     private String description;
 
     private List<String> images; // Base64 encoded or URLs
 
-    private String category; // CLOTHES, PHOTOS, STUDIO_ITEMS
+    private String category; // name of a Category created in the admin
+
+    /** Shown in the home page "Featured" section when true. */
+    private Boolean featured = false;
+
+    // ----- Mandatory disclosures (Consumer Protection (E-Commerce) Rules / Legal Metrology) -----
+    private String brand;
+    private String manufacturer;      // name and address of manufacturer / importer / packer
+    private String countryOfOrigin;
+    private String warranty;          // e.g. "1 year manufacturer warranty"
+    private String specifications;    // size, weight, material, contents, etc.
+    private String hsnCode;
+    /** Whether the product can be returned; false for e.g. custom-printed photos. */
+    private Boolean returnable = true;
+
+    // ----- Moderation -----
+    /** Hidden products are not shown in the store and cannot be ordered. */
+    private Boolean hidden = false;
+    private String moderationNote;
 
     private LocalDateTime createdAt;
 

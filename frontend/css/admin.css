@@ -709,3 +709,7 @@
 }
 
 @keyframes spin { to { transform: rotate(360deg); } }
+
+/* Larger previews so the reorder buttons are easy to use */
+.image-preview { width: 110px !important; height: 110px !important; position: relative; }
+.image-preview .btn-sm { padding: 2px 8px; font-size: 12px; }

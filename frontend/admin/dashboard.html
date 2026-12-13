@@ -6,6 +6,7 @@
   <title>Admin Dashboard — Bapi Digital</title>
   <link rel="stylesheet" href="../css/style.css">
   <link rel="stylesheet" href="../css/admin.css">
+  <link rel="stylesheet" href="../css/admin-ops.css">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📸</text></svg>">
 </head>
 <body>
@@ -19,12 +20,20 @@
       </div>
        <nav class="sidebar-nav">
           <a href="#" class="active" data-section="dashboard"><span class="nav-icon">📊</span> Dashboard</a>
+          <a href="#" data-section="orders"><span class="nav-icon">🧾</span> Orders</a>
+          <a href="#" data-section="returns"><span class="nav-icon">↩️</span> Returns</a>
+          <a href="#" data-section="complaints"><span class="nav-icon">📮</span> Complaints</a>
+          <a href="#" data-section="customers"><span class="nav-icon">👥</span> Customers</a>
           <a href="#" data-section="products"><span class="nav-icon">📦</span> Products</a>
-          <a href="#" data-section="categories"><span class="nav-icon">🏷️</span> Categories</a>
-          <a href="#" data-section="whatsapp"><span class="nav-icon">💬</span> WhatsApp Config</a>
-          <a href="#" data-section="customize"><span class="nav-icon">🎨</span> Customize Site</a>
-          <a href="#" data-section="gallery"><span class="nav-icon">🖼️</span> Gallery</a>
-          <a href="#" data-section="addProduct"><span class="nav-icon">➕</span> Add Product</a>
+          <a href="#" data-section="categories" data-roles="OWNER MANAGER"><span class="nav-icon">🏷️</span> Categories</a>
+          <a href="#" data-section="whatsapp" data-roles="OWNER"><span class="nav-icon">💬</span> WhatsApp Config</a>
+          <a href="#" data-section="customize" data-roles="OWNER"><span class="nav-icon">🎨</span> Customize Site</a>
+          <a href="#" data-section="gallery" data-roles="OWNER MANAGER"><span class="nav-icon">🖼️</span> Gallery</a>
+          <a href="#" data-section="addProduct" data-roles="OWNER MANAGER"><span class="nav-icon">➕</span> Add Product</a>
+          <a href="#" data-section="legal" data-roles="OWNER"><span class="nav-icon">⚖️</span> Business &amp; Legal</a>
+          <a href="#" data-section="staff" data-roles="OWNER"><span class="nav-icon">🔑</span> Staff &amp; Roles</a>
+          <a href="#" data-section="security" data-roles="OWNER MANAGER"><span class="nav-icon">🛡️</span> Security &amp; Audit</a>
+          <a href="#" data-section="compliance" data-roles="OWNER MANAGER"><span class="nav-icon">✅</span> Compliance</a>
         </nav>
       <div class="sidebar-footer">
         <div class="theme-toggle" id="themeToggle" title="Toggle Theme" style="margin-bottom: 10px; width: 40px; height: 20px; background: var(--border-color); border-radius: 20px; position: relative; cursor: pointer; margin-left: auto; margin-right: auto;">
@@ -67,13 +76,17 @@
               <span class="search-icon">🔍</span>
               <input type="text" id="adminProductSearch" placeholder="Search products..." oninput="adminSearchProducts()">
             </div>
+            <select id="adminCategoryFilter" class="form-control" style="width:auto" onchange="adminSearchProducts()" aria-label="Filter by category"><option value="">All categories</option></select>
+            <select id="adminStockFilter" class="form-control" style="width:auto" onchange="adminSearchProducts()" aria-label="Filter by stock">
+              <option value="">All stock</option><option value="out">Out of stock</option><option value="low">Low stock (≤5)</option><option value="sale">On sale</option><option value="featured">Featured</option>
+            </select>
             <button class="btn btn-primary btn-sm" onclick="showSection('addProduct')">➕ Add New</button>
           </div>
         </div>
         <div class="admin-table-wrapper">
           <table class="admin-table">
-            <thead><tr><th>Product</th><th>Category</th><th>Price</th><th>Date</th><th>Actions</th></tr></thead>
-            <tbody id="productsTableBody"><tr><td colspan="5" style="text-align:center;padding:40px;">Loading...</td></tr></tbody>
+            <thead><tr><th>Product</th><th>Category</th><th>Price</th><th>Stock</th><th>Date</th><th>Actions</th></tr></thead>
+            <tbody id="productsTableBody"><tr><td colspan="6" style="text-align:center;padding:40px;">Loading...</td></tr></tbody>
           </table>
         </div>
       </div>
@@ -201,6 +214,20 @@
                  <span style="font-size: 0.85rem; color: var(--text-muted);">General text color</span>
                </div>
              </div>
+             <div class="form-group">
+               <label>Dark Mode Background</label>
+               <div style="display: flex; gap: 10px; align-items: center;">
+                 <input type="color" id="colorBgDark" style="width: 40px; height: 40px; cursor: pointer; border: none; background: none;">
+                 <span style="font-size: 0.85rem; color: var(--text-muted);">Background when visitors switch to dark mode</span>
+               </div>
+             </div>
+             <div class="form-group">
+               <label>Dark Mode Text</label>
+               <div style="display: flex; gap: 10px; align-items: center;">
+                 <input type="color" id="colorTextDark" style="width: 40px; height: 40px; cursor: pointer; border: none; background: none;">
+                 <span style="font-size: 0.85rem; color: var(--text-muted);">Text colour in dark mode</span>
+               </div>
+             </div>
            </div>
          </div>
 
@@ -230,15 +257,15 @@
              <h4 class="custom-section-title">📜 Store Policies</h4>
              <div class="form-group">
                <label for="sitePrivacyPolicy">Privacy Policy</label>
-               <textarea id="sitePrivacyPolicy" class="form-control" rows="5" placeholder="Privacy Policy content..."></textarea>
+               <textarea id="sitePrivacyPolicy" class="form-control" rows="5" placeholder="Leave empty to use the built-in Privacy Policy"></textarea>
              </div>
              <div class="form-group">
                <label for="siteTermsOfService">Terms of Service</label>
-               <textarea id="siteTermsOfService" class="form-control" rows="5" placeholder="Terms of Service content..."></textarea>
+               <textarea id="siteTermsOfService" class="form-control" rows="5" placeholder="Leave empty to use the built-in Terms &amp; Conditions"></textarea>
              </div>
              <div class="form-group">
                <label for="siteShippingPolicy">Shipping Policy</label>
-               <textarea id="siteShippingPolicy" class="form-control" rows="5" placeholder="Shipping Policy content..."></textarea>
+               <textarea id="siteShippingPolicy" class="form-control" rows="5" placeholder="Leave empty to use the built-in Shipping &amp; Returns policy"></textarea>
              </div>
            </div>
          </div>
@@ -248,6 +275,14 @@
        </div>
 
       <!-- Add/Edit Product Section -->
+      <div class="admin-section" id="sec-orders" style="display:none;"><div class="ops-body" id="ops-orders"></div></div>
+      <div class="admin-section" id="sec-returns" style="display:none;"><div class="ops-body" id="ops-returns"></div></div>
+      <div class="admin-section" id="sec-complaints" style="display:none;"><div class="ops-body" id="ops-complaints"></div></div>
+      <div class="admin-section" id="sec-customers" style="display:none;"><div class="ops-body" id="ops-customers"></div></div>
+      <div class="admin-section" id="sec-legal" style="display:none;"><div class="ops-body" id="ops-legal"></div></div>
+      <div class="admin-section" id="sec-staff" style="display:none;"><div class="ops-body" id="ops-staff"></div></div>
+      <div class="admin-section" id="sec-security" style="display:none;"><div class="ops-body" id="ops-security"></div></div>
+      <div class="admin-section" id="sec-compliance" style="display:none;"><div class="ops-body" id="ops-compliance"></div></div>
       <div class="admin-section" id="sec-addProduct" style="display:none;">
         <h2 class="section-title" style="margin-bottom: var(--space-xl);" id="productFormTitle">➕ <span class="highlight">Add Product</span></h2>
         <div style="max-width:600px;">
@@ -260,6 +295,23 @@
             <label for="prodPrice">Price (₹)</label>
             <input type="number" id="prodPrice" class="form-control" placeholder="Enter price" min="0" step="1" required>
           </div>
+          <div class="form-group">
+            <label for="prodSalePrice">Sale price (₹) <small style="color:var(--text-muted)">optional, must be lower than price</small></label>
+            <input type="number" id="prodSalePrice" class="form-control" placeholder="Leave empty if not on sale" min="0" step="1">
+          </div>
+          <div class="form-group">
+            <label for="prodStock">Stock <small style="color:var(--text-muted)">optional, leave empty to not track; 0 = out of stock</small></label>
+            <input type="number" id="prodStock" class="form-control" placeholder="Units available" min="0" step="1">
+          </div>
+          <fieldset class="form-group disclosure-fields"><legend>Mandatory product information</legend>
+            <label for="prodBrand">Brand</label><input id="prodBrand" class="form-control" maxlength="300">
+            <label for="prodManufacturer">Manufacturer / importer name &amp; address</label><input id="prodManufacturer" class="form-control" maxlength="300">
+            <label for="prodOrigin">Country of origin *</label><input id="prodOrigin" class="form-control" maxlength="300">
+            <label for="prodWarranty">Warranty</label><input id="prodWarranty" class="form-control" maxlength="300">
+            <label for="prodHsn">HSN code</label><input id="prodHsn" class="form-control" maxlength="300">
+            <label for="prodSpecs">Specifications (size, weight, material…)</label><input id="prodSpecs" class="form-control" maxlength="300">
+            <label class="checkbox-row"><input type="checkbox" id="prodReturnable" checked> Returnable (untick for custom / personalised items)</label>
+          </fieldset>
            <div class="form-group">
              <label for="prodCategory">Category</label>
              <select id="prodCategory" class="form-control">
@@ -269,6 +321,11 @@
           <div class="form-group">
             <label for="prodDesc">Description</label>
             <textarea id="prodDesc" class="form-control" placeholder="Enter product description" rows="4"></textarea>
+          </div>
+          <div class="form-group">
+            <label style="display:flex;align-items:center;gap:8px;cursor:pointer;">
+              <input type="checkbox" id="prodFeatured"> ⭐ Show in "Featured" on the home page
+            </label>
           </div>
           <div class="form-group">
             <label>Product Images</label>
@@ -304,5 +361,6 @@
   <script src="../js/api.js"></script>
   <script src="../js/common.js"></script>
   <script src="../js/admin.js"></script>
+  <script src="../js/admin-ops.js"></script>
 </body>
 </html>

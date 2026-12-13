@@ -1,55 +1,73 @@
 package com.bapidigital.service;
 
+import com.bapidigital.config.ApiException;
 import com.bapidigital.model.AdminUser;
 import com.bapidigital.repository.AdminUserRepository;
 import com.bapidigital.security.JwtTokenProvider;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
-import java.util.HashMap;
+import java.time.LocalDateTime;
 import java.util.Map;
 
+/** Staff login and password management. */
 @Service
 public class AuthService {
 
-    private final AdminUserRepository adminUserRepository;
-    private final PasswordEncoder passwordEncoder;
-    private final JwtTokenProvider jwtTokenProvider;
+    private final AdminUserRepository repo;
+    private final PasswordEncoder encoder;
+    private final JwtTokenProvider jwt;
+    private final LoginAttemptService attempts;
+    private final AuditService audit;
 
-    public AuthService(AdminUserRepository adminUserRepository,
-                       PasswordEncoder passwordEncoder,
-                       JwtTokenProvider jwtTokenProvider) {
-        this.adminUserRepository = adminUserRepository;
-        this.passwordEncoder = passwordEncoder;
-        this.jwtTokenProvider = jwtTokenProvider;
+    public AuthService(AdminUserRepository repo, PasswordEncoder encoder, JwtTokenProvider jwt,
+                       LoginAttemptService attempts, AuditService audit) {
+        this.repo = repo;
+        this.encoder = encoder;
+        this.jwt = jwt;
+        this.attempts = attempts;
+        this.audit = audit;
     }
 
     public Map<String, String> login(String username, String password) {
-        AdminUser user = adminUserRepository.findByUsername(username)
-                .orElseThrow(() -> new RuntimeException("Invalid credentials"));
-
-        if (!passwordEncoder.matches(password, user.getPassword())) {
-            throw new RuntimeException("Invalid credentials");
+        String key = "staff:" + username;
+        attempts.checkAllowed(key);
+        AdminUser user = repo.findByUsername(username).orElse(null);
+        if (user == null || !encoder.matches(password, user.getPassword())) {
+            attempts.failed(key, "STAFF");
+            throw ApiException.unauthorized("Invalid username or password");
         }
-
-        String token = jwtTokenProvider.generateToken(user.getUsername());
-        Map<String, String> response = new HashMap<>();
-        response.put("token", token);
-        response.put("username", user.getUsername());
-        response.put("role", user.getRole());
-        return response;
+        if (!user.isActive()) {
+            audit.recordAs("WARN", username, "STAFF_LOGIN_DISABLED", "Disabled staff account tried to log in");
+            throw ApiException.forbidden("This account has been disabled");
+        }
+        attempts.succeeded(key);
+        user.setLastLoginAt(LocalDateTime.now());
+        repo.save(user);
+        audit.recordAs("INFO", username, "STAFF_LOGIN", "Role " + user.getRole());
+        return Map.of(
+                "token", jwt.generateToken(user.getUsername(), user.getRole(), JwtTokenProvider.STAFF, user.getTokenVersion()),
+                "username", user.getUsername(),
+                "role", user.getRole());
     }
 
-    public boolean changePassword(String username, String oldPassword, String newPassword) {
-        AdminUser user = adminUserRepository.findByUsername(username)
-                .orElseThrow(() -> new RuntimeException("User not found"));
-
-        if (!passwordEncoder.matches(oldPassword, user.getPassword())) {
-            throw new RuntimeException("Current password is incorrect");
+    /** Changes the password and signs the account out on every device; returns a fresh token. */
+    public Map<String, String> changePassword(String username, String oldPassword, String newPassword) {
+        AdminUser user = repo.findByUsername(username).orElseThrow(() -> ApiException.unauthorized("Not authenticated"));
+        if (!encoder.matches(oldPassword, user.getPassword())) {
+            audit.warn("STAFF_PASSWORD_CHANGE_FAILED", user.getId(), "Wrong current password");
+            throw new IllegalArgumentException("Current password is incorrect");
         }
+        PasswordPolicy.check(newPassword);
+        user.setPassword(encoder.encode(newPassword));
+        user.setTokenVersion(user.getTokenVersion() + 1);
+        repo.save(user);
+        audit.info("STAFF_PASSWORD_CHANGED", user.getId(), null);
+        return Map.of("message", "Password changed successfully",
+                "token", jwt.generateToken(user.getUsername(), user.getRole(), JwtTokenProvider.STAFF, user.getTokenVersion()));
+    }
 
-        user.setPassword(passwordEncoder.encode(newPassword));
-        adminUserRepository.save(user);
-        return true;
+    public AdminUser me(String username) {
+        return repo.findByUsername(username).orElseThrow(() -> ApiException.unauthorized("Not authenticated"));
     }
 }

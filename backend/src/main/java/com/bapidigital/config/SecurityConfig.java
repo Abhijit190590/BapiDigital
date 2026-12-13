@@ -15,6 +15,7 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
  
 @Configuration
 @EnableWebSecurity
+@org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity
 public class SecurityConfig {
  
     private final JwtAuthFilter jwtAuthFilter;
@@ -35,14 +36,40 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.POST, "/api/auth/login").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/products/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/gallery").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/categories").permitAll()
+                .requestMatchers(HttpMethod.POST, "/api/customer/register", "/api/customer/login").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/legal/**").permitAll()
+                .requestMatchers(HttpMethod.POST, "/api/complaints", "/api/complaints/track").permitAll()
+                .requestMatchers(HttpMethod.POST, "/api/payments/webhook").permitAll()
+                .requestMatchers("/api/customer/**", "/api/orders/**", "/api/payments/**").hasRole("CUSTOMER")
+                // Role-based access for staff: OWNER > MANAGER > SUPPORT
+                .requestMatchers("/api/admin/staff/**", "/api/admin/legal/**", "/api/admin/config/**",
+                        "/api/admin/retention/**", "/api/admin/audit/**").hasRole("OWNER")
+                .requestMatchers("/api/admin/products/**", "/api/categories/admin/**", "/api/gallery/admin/**")
+                        .hasAnyRole("OWNER", "MANAGER")
+                .requestMatchers("/actuator/health", "/actuator/info").permitAll()
+                .requestMatchers(HttpMethod.GET, "/sitemap.xml", "/api/sitemap.xml").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/config/whatsapp").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/config/settings").permitAll()
                 // Admin-only endpoints
-                .requestMatchers("/api/admin/**").hasRole("ADMIN")
-                .requestMatchers("/api/gallery/admin/**").hasRole("ADMIN")
+                .requestMatchers("/api/admin/**").hasRole("STAFF")
+                .requestMatchers("/api/gallery/admin/**").hasRole("STAFF")
+                .requestMatchers("/api/auth/**").hasRole("STAFF")
                 // All others require auth
                 .anyRequest().authenticated()
             )
+            .exceptionHandling(e -> e
+                .authenticationEntryPoint((req, res, ex) -> {
+                    res.setStatus(401); res.setContentType("application/json");
+                    res.getWriter().write("{\"error\":\"Please log in\"}");
+                })
+                .accessDeniedHandler((req, res, ex) -> {
+                    res.setStatus(403); res.setContentType("application/json");
+                    res.getWriter().write("{\"error\":\"You do not have permission to do this\"}");
+                }))
+            .headers(h -> h
+                .httpStrictTransportSecurity(hsts -> hsts.includeSubDomains(true).maxAgeInSeconds(31536000))
+                .frameOptions(f -> f.deny()))
             .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);
  
         return http.build();

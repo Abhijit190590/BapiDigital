@@ -5,95 +5,143 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Privacy Policy — Bapi Digital</title>
   <link rel="stylesheet" href="css/style.css">
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📸</text></svg>">
+  <link rel="stylesheet" href="css/store.css">
+  <link rel="icon" href="Logo.jpeg">
+  <meta name="theme-color" content="#6366f1">
+  <meta property="og:site_name" content="Bapi Digital">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Privacy Policy — Bapi Digital">
+  <meta property="og:description" content="Privacy Policy — Bapi Digital">
+  <meta property="og:image" content="Logo.jpeg">
 </head>
 <body>
-
-  <!-- Navbar -->
-  <nav class="navbar">
-    <a href="index.html" class="nav-brand">
-      <img src="Logo.jpeg" class="logo-icon" alt="Bapi Digital Logo">
-      Bapi Digital
-    </a>
-
-    <div class="nav-search">
-      <span class="search-icon">🔍</span>
-      <input type="text" id="mainSearch" placeholder="Search for clothes, studio gear..." autocomplete="off">
-    </div>
-
-    <div class="nav-menu">
-      <ul class="nav-links">
-        <li><a href="index.html">Home</a></li>
-        <li><a href="about.html">About Us</a></li>
-        <li><a href="index.html#featured">Shop</a></li>
-        <li><a href="gallery.html">Gallery</a></li>
-        <li><a href="feedback.html">Feedback</a></li>
-      </ul>
-      
-      <div class="nav-icons">
-        <div class="theme-toggle" id="themeToggle">
-          <div class="toggle-circle"></div>
-        </div>
-        <a href="admin/login.html" class="icon-btn" title="Admin Login">👤</a>
-        <div class="icon-btn" id="cartBtn" title="Shopping Cart">
-          🛒
-          <span class="cart-count" id="cartCount">0</span>
-        </div>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div class="announcement-bar">🔒 Secure checkout · Store pickup · Order on WhatsApp too</div>
+  <header class="site-header">
+    <div class="container header-inner">
+      <button class="nav-toggle" id="navToggle" aria-label="Open menu" aria-expanded="false">☰</button>
+      <a href="index.html" class="brand" aria-label="Bapi Digital home">
+        <img src="Logo.jpeg" class="logo-icon" alt="" width="40" height="40">
+        <span class="brand-name">Bapi Digital</span>
+      </a>
+      <form class="header-search" role="search" action="products.html">
+        <input type="search" id="mainSearch" name="q" placeholder="Search products, categories…" aria-label="Search products" autocomplete="off">
+        <button type="submit" aria-label="Search">🔍</button>
+      </form>
+      <div class="header-actions">
+        <button class="icon-btn theme-toggle" id="themeToggle" type="button" aria-label="Switch light/dark theme">🌓</button>
+        <a href="account.html" class="icon-btn" id="accountBtn" aria-label="My account">👤</a>
+        <a href="wishlist.html" class="icon-btn" aria-label="Wishlist">♡<span class="badge" id="wishlistCount" hidden>0</span></a>
+        <a href="cart.html" class="icon-btn" id="cartBtn" aria-label="Cart">🛒<span class="badge" id="cartCount">0</span></a>
       </div>
     </div>
-    <button class="nav-toggle" id="navToggle">☰</button>
-  </nav>
+    <nav class="main-nav" id="navLinks" aria-label="Main">
+      <div class="container">
+        <ul class="nav-links">
+          <li><a href="index.html" data-page="index">Home</a></li>
+          <li><a href="products.html" data-page="products">Shop</a></li>
+          <li><a href="gallery.html" data-page="gallery">Gallery</a></li>
+          <li><a href="about.html" data-page="about">About</a></li>
+          <li><a href="feedback.html" data-page="feedback">Contact</a></li>
+        </ul>
+      </div>
+    </nav>
+  </header>
 
-  <main class="main-content" style="padding-top: 120px;">
-    <section class="section">
-      <div class="section-header" style="justify-content: center; text-align: center; flex-direction: column; gap: 10px;">
-        <h1 class="section-title">Privacy <span class="highlight">Policy</span></h1>
-        <p style="color: var(--text-muted);">How we handle and protect your personal information.</p>
+  <main id="main" class="main-content">
+    <div class="container">
+      <div class="page-head">
+        <nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Home</a> / Privacy Policy</nav>
+        <h1>Privacy Policy</h1>
+        <p>How we collect, use and protect your personal information.</p>
       </div>
-      
-      <div class="review-card" style="max-width: 800px; margin: 0 auto; padding: 40px; text-align: left; line-height: 1.8;">
-        <div id="policyContent" style="white-space: pre-line;">Loading policy...</div>
-      </div>
-    </section>
+      <article class="prose" id="policyContent">
+        <p class="updated">Last updated: December 2026</p>
+        <p>This policy explains what personal information Bapi Digital collects through this website and how we use it. We follow the Digital Personal Data Protection Act, 2023 and other applicable Indian law.</p>
+
+        <h2>1. What we collect</h2>
+        <ul>
+          <li><strong>Account details</strong>: your name, email, mobile number, saved addresses and a scrambled (hashed) form of your password.</li>
+          <li><strong>Orders</strong>: items, delivery or pickup details, payment status, invoices, returns and refunds.</li>
+          <li><strong>Complaints and messages</strong> you send us, and a record of the consents you give or withdraw.</li>
+          <li><strong>Security records</strong>: sign-in attempts and important account actions, including IP address.</li>
+          <li><strong>On your device</strong>: cart, wishlist, theme and sign-in token are kept in your browser's local storage.</li>
+        </ul>
+        <p>Online payments are processed by Razorpay; we never see or store your card, UPI or bank details. We do not use advertising or tracking cookies.</p>
+
+        <h2>2. How we use it</h2>
+        <ul>
+          <li>To run your account and to confirm, deliver, invoice and support your orders.</li>
+          <li>To answer complaints and keep the site secure.</li>
+          <li>To meet legal, tax and accounting obligations.</li>
+          <li>To send offers only if you opted in; you can stop any time in your account.</li>
+        </ul>
+        <p>We do not sell your personal information.</p>
+
+        <h2>3. Who we share it with</h2>
+        <p>Only with those who need it to complete your order, such as Razorpay (payments) and courier or delivery partners (your name, phone and address), and with authorities when the law requires. Messages you send us travel through WhatsApp, which is operated by Meta under its own privacy policy.</p>
+
+        <h2>4. Third-party services on this site</h2>
+        <p>The home page shows an embedded Google Map of our location, and the site loads fonts from Google Fonts. These services may receive your IP address and browser information under Google's privacy policy.</p>
+
+        <h2>5. How long we keep it</h2>
+        <p>Account data is kept until you delete your account. Order and invoice records are kept as long as tax law requires, then anonymised. Security logs are deleted after a set period.</p>
+
+        <h2>6. Your rights</h2>
+        <p>In <a href="account.html#privacy">My account</a> you can download your data, correct it, withdraw consent and ask us to delete your account. You can also raise a concern with our <a href="grievance.html">grievance officer</a>.</p>
+
+        <h2>7. Contact</h2>
+        <p>Bapi Digital, 4969+597, Dasipur, Odisha 759029, India. Reach us through the <a href="feedback.html">Contact page</a> or on WhatsApp.</p>
+      </article>
+    </div>
   </main>
 
-  <footer class="footer">
-    <div class="footer-grid">
-      <div class="footer-col">
-        <h4>Bapi Digital</h4>
-        <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 20px;">Your premium destination for photography studio gear and aesthetic apparel.</p>
-        <div class="social-links" style="display:flex; gap:15px; font-size:1.5rem;">
-          <a href="#">📸</a> <a href="#">📘</a> <a href="#">🐦</a>
-        </div>
+  <footer class="site-footer">
+    <div class="container footer-grid">
+      <div class="footer-col footer-about">
+        <a href="index.html" class="brand">
+          <img src="Logo.jpeg" class="logo-icon" alt="" width="36" height="36" loading="lazy">
+          <span class="brand-name">Bapi Digital</span>
+        </a>
+        <p>Photo studio products, prints, apparel and studio gear.</p>
+        <address class="footer-business" id="footerBusiness"></address>
       </div>
       <div class="footer-col">
-        <h4>Quick Links</h4>
-        <ul class="footer-links">
-          <li><a href="index.html">Home</a></li>
-          <li><a href="about.html">About Us</a></li>
-          <li><a href="gallery.html">Gallery</a></li>
-          <li><a href="feedback.html">Feedback</a></li>
+        <h4>Shop</h4>
+        <ul>
+          <li><a href="products.html">All products</a></li>
+          <li><a href="wishlist.html">Wishlist</a></li>
+          <li><a href="cart.html">Cart</a></li>
+          <li><a href="account.html#orders">My orders</a></li>
         </ul>
       </div>
       <div class="footer-col">
-        <h4>Support</h4>
-        <ul class="footer-links">
-          <li><a href="privacy.html" class="active">Privacy Policy</a></li>
-          <li><a href="terms.html">Terms of Service</a></li>
-          <li><a href="shipping.html">Shipping Policy</a></li>
-          <li><a href="#">Contact Support</a></li>
+        <h4>Company</h4>
+        <ul>
+          <li><a href="about.html">About us</a></li>
+          <li><a href="gallery.html">Gallery</a></li>
+          <li><a href="feedback.html">Contact &amp; feedback</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h4>Policies</h4>
+        <ul>
+          <li><a href="terms.html">Terms &amp; Conditions</a></li>
+          <li><a href="privacy.html">Privacy Policy</a></li>
+          <li><a href="shipping.html">Shipping &amp; Delivery</a></li>
+          <li><a href="policy.html?type=RETURNS">Returns &amp; Refunds</a></li>
+          <li><a href="policy.html?type=CANCELLATION">Cancellation</a></li>
+          <li><a href="grievance.html">Grievance redressal</a></li>
         </ul>
       </div>
     </div>
-    <div class="footer-bottom">
-      &copy; 2026 Bapi Digital. All rights reserved. Designed for Excellence.
+    <div class="container footer-bottom">
+      <span>© <span id="footerYear"></span> Bapi Digital. All rights reserved.</span>
+      <span class="footer-contact" id="footerContact"></span>
     </div>
   </footer>
 
   <script src="js/api.js"></script>
   <script src="js/common.js"></script>
-  <script>
-    // Any privacy page specific logic can go here
-  </script>
 </body>
 </html>

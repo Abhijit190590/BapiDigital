@@ -9,7 +9,6 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/gallery")
-@CrossOrigin
 public class GalleryController {
 
     private final GalleryService galleryService;

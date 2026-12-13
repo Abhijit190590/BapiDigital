@@ -34,15 +34,36 @@
   --radius-lg: 20px;
   --radius-xl: 30px;
   --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+
+  --transition-slow: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+
+  /* Tokens used by product.css / admin.css (were never defined) */
+  --space-xs: 4px;
+  --space-sm: 8px;
+  --space-md: 16px;
+  --space-lg: 24px;
+  --space-xl: 32px;
+  --space-2xl: 48px;
+  --space-3xl: 64px;
+  --radius-sm: 8px;
+  --radius-full: 9999px;
+  --primary-light: #a5b4fc;
+  --danger-soft: #ffe4e6;
+  --surface: var(--bg-card);
+  --text-primary: var(--text-main);
+  --text-secondary: var(--text-muted);
+  --border: var(--border-color);
+  --border-light: var(--border-color);
 }
 
 /* Dark Mode Variables */
 [data-theme="dark"] {
-  --bg-main: #0f172a;
+  /* Admin "dark mode" colours (Customize Site) override these defaults */
+  --bg-main: var(--dynamic-bg-dark, #0f172a);
   --bg-secondary: #1e293b;
   --bg-card: #1e293b;
   --bg-nav: rgba(15, 23, 42, 0.8);
-  --text-main: #f1f5f9;
+  --text-main: var(--dynamic-text-dark, #f1f5f9);
   --text-muted: #94a3b8;
   --border-color: #334155;
   --primary-soft: #312e81;
@@ -394,7 +415,7 @@ button { cursor: pointer; border: none; outline: none; font-family: inherit; }
   z-index: 5;
 }
 
-.product-info {
+.product-card .product-info {
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -442,7 +463,7 @@ button { cursor: pointer; border: none; outline: none; font-family: inherit; }
   text-decoration: line-through;
 }
 
-.product-actions {
+.product-card .product-actions {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 10px;
@@ -952,3 +973,43 @@ button { cursor: pointer; border: none; outline: none; font-family: inherit; }
 @media (max-width: 768px) {
   .nav-toggle { display: block; }
 }
+
+/* ===== Toast notifications (used by showToast in js/api.js) ===== */
+.toast-container {
+  position: fixed;
+  top: 20px;
+  right: 20px;
+  z-index: 10000;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  pointer-events: none;
+}
+.toast {
+  min-width: 220px;
+  max-width: 360px;
+  padding: 12px 18px;
+  border-radius: var(--radius-md);
+  background: var(--bg-card);
+  color: var(--text-main);
+  box-shadow: var(--shadow-lg);
+  border-left: 4px solid #22c55e;
+  font-size: 0.9rem;
+  pointer-events: auto;
+  transition: opacity 0.3s ease, transform 0.3s ease;
+  animation: toast-in 0.3s ease;
+}
+.toast.error { border-left-color: #ef4444; }
+.toast.warning { border-left-color: #f59e0b; }
+@keyframes toast-in {
+  from { opacity: 0; transform: translateY(-10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@media (max-width: 600px) {
+  .toast-container { left: 12px; right: 12px; top: 12px; }
+  .toast { max-width: none; }
+}
+
+/* Product cards: image and info are now links to the detail page */
+a.img-container { display: block; }
+a.img-container, a.product-info { color: inherit; text-decoration: none; }
