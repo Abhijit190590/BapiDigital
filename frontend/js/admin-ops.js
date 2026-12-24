@@ -383,7 +383,7 @@
   }
 
   // ---------- Staff ----------
-  const ROLES = ['OWNER', 'MANAGER', 'SUPPORT'];
+  const ROLES = ['MANAGER', 'SUPPORT']; // the one owner is set on the server
   async function staff(box) {
     box.innerHTML = head('Control', 'Staff & roles') + `<div class="form-columns"><div id="stList">${loading}</div><div>
       <form class="card" id="staffForm"><h2>Add someone</h2>
@@ -391,17 +391,19 @@
         <label class="field">Role<select name="role" class="form-control">${ROLES.map(r => `<option value="${r}" ${r === 'SUPPORT' ? 'selected' : ''}>${label(r)}</option>`).join('')}</select></label>
         <label class="field">Password<input name="password" type="password" autocomplete="new-password" class="form-control" required minlength="10"><small>10 or more characters, with letters and numbers.</small></label>
         <button class="btn btn-primary btn-block">Create account</button></form>
-      <div class="card"><h2>What each role can do</h2><dl class="facts stacked"><div><dt>Owner</dt><dd>Everything</dd></div><div><dt>Manager</dt><dd>Products, orders, returns, complaints and reports</dd></div><div><dt>Support</dt><dd>Orders and complaints</dd></div></dl></div></div></div>`;
+      <div class="card"><h2>What each role can do</h2><dl class="facts stacked"><div><dt>Owner</dt><dd>Everything. There is one owner, and that account cannot be disabled, deleted or given another role.</dd></div><div><dt>Manager</dt><dd>Products, orders, returns, complaints and reports</dd></div><div><dt>Support</dt><dd>Orders and complaints</dd></div></dl></div></div></div>`;
     const run = async (fn, done) => { try { await fn(); showToast(done); } catch (x) { showToast(x.message, 'error'); return; } staff(box); };
     $('staffForm').onsubmit = (e) => { e.preventDefault(); run(() => API.admin.createStaff(Object.fromEntries(new FormData(e.target))), 'Account created'); };
     try {
-      const list = await API.admin.staff();
+      const list = (await API.admin.staff()).sort((a, b) => (b.role === 'OWNER') - (a.role === 'OWNER'));
+      const locked = (u) => u.role === 'OWNER' && !list.some(x => x.id !== u.id && x.active && x.role === 'OWNER');
       $('stList').innerHTML = `<div class="table-wrap"><table class="admin-table"><thead><tr><th>Person</th><th>Role</th><th>Last login</th><th><span class="sr-only">Actions</span></th></tr></thead><tbody>
         ${list.map(u => `<tr data-id="${escapeHtml(u.id)}"><td><strong>${escapeHtml(u.username)}</strong>${u.active ? '' : ' <span class="pill bad">Disabled</span>'}<small>${escapeHtml(u.name || '')}</small></td>
-          <td><select class="form-control" data-role aria-label="Role of ${escapeHtml(u.username)}">${ROLES.map(r => `<option value="${r}" ${r === u.role ? 'selected' : ''}>${label(r)}</option>`).join('')}</select></td>
+          <td>${locked(u) ? '<span class="pill lemon">Owner</span>' : `<select class="form-control" data-role aria-label="Role of ${escapeHtml(u.username)}">${(ROLES.includes(u.role) ? ROLES : [u.role, ...ROLES]).map(r => `<option value="${r}" ${r === u.role ? 'selected' : ''}>${label(r)}</option>`).join('')}</select>`}</td>
           <td>${date(u.lastLoginAt)}</td>
           <td><div class="actions"><button class="btn btn-sm btn-outline" data-reset>New password</button>
-          <button class="btn btn-sm btn-outline ${u.active ? 'danger' : ''}" data-toggle="${!u.active}">${u.active ? 'Disable' : 'Enable'}</button></div></td></tr>`).join('')}
+          ${locked(u) ? '' : `<button class="btn btn-sm btn-outline" data-toggle="${!u.active}">${u.active ? 'Disable' : 'Enable'}</button>
+          <button class="btn btn-sm btn-outline danger" data-delete>Delete</button>`}</div></td></tr>`).join('')}
         </tbody></table></div>`;
       const table = $('stList').querySelector('table');
       const person = (el) => list.find(u => u.id === el.closest('tr').dataset.id);
@@ -413,6 +415,9 @@
           const on = b.dataset.toggle === 'true';
           if (!on && !await ask({ title: `Disable ${u.username}?`, text: 'They will not be able to sign in until you enable the account again.', confirm: 'Disable', danger: true })) return;
           run(() => API.admin.updateStaff(u.id, { active: on }), on ? 'Account enabled' : 'Account disabled');
+        } else if ('delete' in b.dataset) {
+          if (!await ask({ title: `Delete ${u.username}?`, text: 'The account is removed for good and that person is signed out at once. The audit log keeps a record of what they did.', confirm: 'Delete account', danger: true })) return;
+          run(() => API.admin.deleteStaff(u.id), 'Account deleted');
         } else {
           const pw = await ask({ title: `New password for ${u.username}`, confirm: 'Set password', field: { label: 'New password (10 or more characters, letters and numbers)', type: 'password', required: true, minlength: 10 } });
           if (pw) run(() => API.admin.updateStaff(u.id, { password: pw }), 'Password changed');
@@ -421,7 +426,7 @@
       table.onchange = async (e) => {
         if (!e.target.matches('[data-role]')) return;
         const u = person(e.target), to = e.target.value;
-        if (await ask({ title: `Make ${u.username} ${to === 'OWNER' ? 'an owner' : to === 'MANAGER' ? 'a manager' : 'support staff'}?`, text: 'This changes what they can see and do.', confirm: 'Change role' }))
+        if (await ask({ title: `Make ${u.username} ${to === 'MANAGER' ? 'a manager' : 'support staff'}?`, text: 'This changes what they can see and do.', confirm: 'Change role' }))
           await run(() => API.admin.updateStaff(u.id, { role: to }), 'Role changed');
         e.target.value = u.role;
       };

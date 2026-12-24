@@ -355,3 +355,15 @@ input[type=color] { width: 40px; height: 34px; padding: 3px; border: 1px solid v
 .pager { align-items: center; margin: 14px 0; }
 .pager .btn:disabled { opacity: .45; cursor: default; }
 #secLog { scroll-margin-top: 90px; }
+/* Staff: buttons wrap so that Delete is never off the edge */
+#stList .actions { flex-wrap: wrap; justify-content: flex-start; gap: 6px; }
+#stList .actions .btn + .btn { margin-left: 0; }
+@media (max-width: 900px) {
+  #stList .admin-table { min-width: 0; }
+  #stList thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  #stList tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 14px; padding: 14px 16px; border-bottom: 1px solid var(--line); }
+  #stList td { padding: 0; border: 0; overflow-wrap: anywhere; }
+  #stList td:nth-child(3) { grid-column: 1 / -1; font-size: .9rem; color: var(--text-muted); }
+  #stList td:nth-child(3)::before { content: "Last login: "; }
+  #stList td:nth-child(4) { grid-column: 1 / -1; }
+}

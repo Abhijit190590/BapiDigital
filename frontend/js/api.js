@@ -255,6 +255,7 @@ const API = (() => {
     staff: () => S('/admin/staff'),
     createStaff: (d) => S('/admin/staff', 'POST', d),
     updateStaff: (id, d) => S(`/admin/staff/${encodeURIComponent(id)}`, 'PUT', d),
+    deleteStaff: (id) => S(`/admin/staff/${encodeURIComponent(id)}`, 'DELETE'),
     saveBusiness: (d) => S('/admin/legal/business', 'PUT', d),
     policyHistory: (t) => S(`/admin/legal/policies/${encodeURIComponent(t)}/history`),
     publishPolicy: (t, d) => S(`/admin/legal/policies/${encodeURIComponent(t)}`, 'POST', d),

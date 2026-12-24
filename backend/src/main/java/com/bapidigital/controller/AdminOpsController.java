@@ -175,6 +175,12 @@ public class AdminOpsController {
         return staff.update(id, (String) b.get("role"), active instanceof Boolean x ? x : null, (String) b.get("password"), p.getName());
     }
 
+    @DeleteMapping("/staff/{id}")
+    public Map<String, String> deleteStaff(@PathVariable String id, Principal p) {
+        staff.delete(id, p.getName());
+        return Map.of("message", "Account deleted");
+    }
+
     // ---------- Monitoring & compliance ----------
     @GetMapping("/security")
     @PreAuthorize("hasAnyRole('OWNER','MANAGER')")

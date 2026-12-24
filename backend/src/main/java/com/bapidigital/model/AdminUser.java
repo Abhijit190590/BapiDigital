@@ -10,7 +10,7 @@ import java.time.LocalDateTime;
 
 /**
  * A staff account of Bapi Digital.
- * Roles: OWNER (everything, incl. staff and legal settings), MANAGER (catalogue, orders, complaints),
+ * Roles: OWNER (everything, incl. staff and legal settings; only one, see StaffService), MANAGER (catalogue, orders, complaints),
  * SUPPORT (orders, complaints, customer look-up; read-only catalogue).
  * The legacy role "ADMIN" is migrated to OWNER at startup.
  */
@@ -36,6 +36,10 @@ public class AdminUser {
     private String role;
 
     private boolean active = true;
+
+    /** Hash of the owner password last taken from the server settings, so a restart does not undo a later change. */
+    @JsonIgnore
+    private String settingPassword;
 
     @JsonIgnore
     private int tokenVersion = 0;

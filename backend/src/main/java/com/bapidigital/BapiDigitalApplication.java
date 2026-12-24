@@ -8,8 +8,6 @@ import org.springframework.boot.CommandLineRunner;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.context.annotation.Bean;
-import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.beans.factory.annotation.Value;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -28,28 +26,9 @@ public class BapiDigitalApplication {
     @Bean
     CommandLineRunner initData(AdminUserRepository adminUserRepo,
                                AdminConfigRepository configRepo,
-                               PasswordEncoder passwordEncoder,
+                               com.bapidigital.service.StaffService staff,
                                org.springframework.core.env.Environment env) {
         return args -> {
-            boolean createDefaultAdmin = Boolean.parseBoolean(env.getProperty("app.create-default-admin", "false"));
-            String defaultUsername = env.getProperty("app.admin.default-username", "");
-            String defaultPassword = env.getProperty("app.admin.default-password", "");
-
-            if (createDefaultAdmin) {
-                if (defaultUsername != null && !defaultUsername.isBlank() && defaultPassword != null && !defaultPassword.isBlank()) {
-                    if (adminUserRepo.findByUsername(defaultUsername).isEmpty()) {
-                        AdminUser admin = new AdminUser();
-                        admin.setUsername(defaultUsername);
-                        admin.setPassword(passwordEncoder.encode(defaultPassword));
-                        admin.setRole(AdminUser.OWNER);
-                        adminUserRepo.save(admin);
-                        logger.info("✅ Default admin user created: {}", defaultUsername);
-                    }
-                } else {
-                    logger.warn("app.create-default-admin=true but admin username/password not provided. Skipping seeding.");
-                }
-            }
-
             // Older accounts used the single role "ADMIN"; they become OWNER.
             for (AdminUser u : adminUserRepo.findAll()) {
                 if (u.getRole() == null || "ADMIN".equals(u.getRole())) {
@@ -58,6 +37,9 @@ public class BapiDigitalApplication {
                     logger.info("Staff account {} migrated to role OWNER", u.getUsername());
                 }
             }
+
+            // The store's only owner comes from the server settings
+            staff.applyOwnerSetting(env.getProperty("app.admin.default-username"), env.getProperty("app.admin.default-password"));
 
             // Create an empty config document; the real number is set from the admin dashboard
             // (or seeded once via APP_WHATSAPP_NUMBER). Never ship a fake placeholder number.
