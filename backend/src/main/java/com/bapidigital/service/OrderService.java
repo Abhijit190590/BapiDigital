@@ -113,6 +113,8 @@ public class OrderService {
         if (!r.acceptTerms()) throw new IllegalArgumentException("Please accept the Terms and the Return Policy to place the order");
         Customer c = customers.get(customerId);
         if (!c.isActive()) throw ApiException.forbidden("Your account is suspended");
+        if (c.getDeletionRequestedAt() != null)
+            throw new IllegalArgumentException("You withdrew your consent or asked us to close your account. Open My account, Privacy & data, to use it again.");
         BusinessInfo biz = legal.info();
         String ful = "PICKUP".equals(r.fulfilment()) ? "PICKUP" : "DELIVERY";
         if ("PICKUP".equals(ful) && !biz.isPickupEnabled()) throw new IllegalArgumentException("Store pickup is not available right now");
@@ -203,14 +205,14 @@ public class OrderService {
             throw ApiException.unauthorized("Invalid signature");
         }
         try {
-            var root = new com.fasterxml.jackson.databind.ObjectMapper().readTree(body);
+            var root = new tools.jackson.databind.ObjectMapper().readTree(body);
             var pay = root.path("payload").path("payment").path("entity");
             String event = root.path("event").asText();
             if (("payment.captured".equals(event) || "order.paid".equals(event)) && pay.has("order_id")) {
                 orders.findByRazorpayOrderId(pay.get("order_id").asText())
                         .ifPresent(o -> markPaid(o, pay.path("id").asText(), "webhook"));
             }
-        } catch (java.io.IOException e) {
+        } catch (tools.jackson.core.JacksonException e) {
             throw new IllegalArgumentException("Bad webhook body");
         }
     }

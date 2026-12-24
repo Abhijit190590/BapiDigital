@@ -20,6 +20,8 @@ public class BapiDigitalApplication {
     private static final Logger logger = LoggerFactory.getLogger(BapiDigitalApplication.class);
 
     public static void main(String[] args) {
+        // Order, invoice and deadline times are Indian time wherever the server runs (Render uses UTC)
+        java.util.TimeZone.setDefault(java.util.TimeZone.getTimeZone("Asia/Kolkata"));
         SpringApplication.run(BapiDigitalApplication.class, args);
     }
 

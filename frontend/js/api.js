@@ -183,6 +183,7 @@ const API = (() => {
   const legal = {
     business: () => request('/legal/business'),
     policies: () => request('/legal/policies'),
+    notice: () => request('/legal/notice'),
     policy: (type) => request(`/legal/policies/${encodeURIComponent(type)}`),
     checkoutOptions: () => request('/legal/checkout-options'),
   };
@@ -202,7 +203,11 @@ const API = (() => {
     update: (d) => C('/customer/me', 'PUT', d),
     async changePassword(oldPassword, newPassword) { return saveCustomer(await C('/customer/change-password', 'POST', { oldPassword, newPassword })); },
     async logoutAll() { await C('/customer/logout-all', 'POST', {}); clearCustomer(); },
-    setConsent: (type, granted) => C('/customer/consents', 'PUT', { type, granted }),
+    setConsent: (type, granted, language) => C('/customer/consents', 'PUT', { type, granted, language }),
+    async changeEmail(password, email) { const customer = await C('/customer/change-email', 'POST', { password, email }); saveCustomer({ customer }); return customer; },
+    saveNominee: (d) => C('/customer/nominee', 'PUT', d),
+    privacySummary: () => C('/customer/privacy-summary'),
+    breachNotices: () => C('/customer/breach-notices'),
     pendingPolicies: () => C('/customer/pending-policies'),
     acceptPolicy: (type, version) => C('/customer/accept-policy', 'POST', { type, version }),
     exportData: () => C('/customer/data-export'),
@@ -234,13 +239,16 @@ const API = (() => {
     products: async () => (await S('/admin/products?size=500')).content,
     moderate: (id, hidden, note) => S(`/admin/products/${encodeURIComponent(id)}/moderation`, 'PUT', { hidden, note }),
     orders: (status) => S(`/admin/orders?size=100${status ? '&status=' + encodeURIComponent(status) : ''}`),
+    orderCount: async (status) => { const p = await S(`/admin/orders?size=1&status=${encodeURIComponent(status)}`); return p.totalElements ?? p.page?.totalElements ?? 0; },
     order: (n) => S(`/admin/orders/${encodeURIComponent(n)}`),
     setOrderStatus: (n, d) => S(`/admin/orders/${encodeURIComponent(n)}/status`, 'PUT', d),
     returns: () => S('/admin/returns'),
     updateReturn: (n, d) => S(`/admin/returns/${encodeURIComponent(n)}`, 'PUT', d),
     complaints: () => S('/admin/complaints'),
+    complaintContact: (t) => S(`/admin/complaints/${encodeURIComponent(t)}/contact`),
     respondComplaint: (t, d) => S(`/admin/complaints/${encodeURIComponent(t)}`, 'PUT', d),
     customers: (q) => S(`/admin/customers${q ? '?q=' + encodeURIComponent(q) : ''}`),
+    customerContact: (id) => S(`/admin/customers/${encodeURIComponent(id)}/contact`),
     customer: (id) => S(`/admin/customers/${encodeURIComponent(id)}`),
     setCustomerActive: (id, active, reason) => S(`/admin/customers/${encodeURIComponent(id)}/status`, 'PUT', { active, reason }),
     eraseCustomer: (id) => S(`/admin/customers/${encodeURIComponent(id)}`, 'DELETE'),
@@ -254,8 +262,21 @@ const API = (() => {
     compliance: () => S('/admin/compliance'),
     audit: (page, severity) => S(`/admin/audit?page=${page || 0}${severity ? '&severity=' + severity : ''}`),
     runRetention: () => S('/admin/retention/run', 'POST', {}),
+    visits: () => S('/admin/visits'),
+    dpdp: () => S('/admin/dpdp'),
+    saveProcessors: (list) => S('/admin/dpdp/processors', 'PUT', list),
+    dpdpConfirm: (key, done) => S(`/admin/dpdp/confirm/${key}`, 'PUT', { done }),
+    saveNotice: (lang, text) => S(`/admin/dpdp/notice/${lang}`, 'PUT', { text }),
+    saveBreach: (b) => b.id ? S(`/admin/dpdp/breaches/${encodeURIComponent(b.id)}`, 'PUT', b) : S('/admin/dpdp/breaches', 'POST', b),
+    breachStep: (id, step) => S(`/admin/dpdp/breaches/${encodeURIComponent(id)}/${step}`, 'POST', {}),
+    breachContacts: (id) => S(`/admin/dpdp/breaches/${encodeURIComponent(id)}/contacts`),
+    inactiveNoticeSent: (id) => S(`/admin/dpdp/inactive/${encodeURIComponent(id)}`, 'POST', {}),
+    openClosed: (id, reason) => S(`/admin/dpdp/closed/${encodeURIComponent(id)}`, 'POST', { reason }),
     reportIncident: (summary, actions) => S('/admin/audit/incident', 'POST', { summary, actions }),
   };
+
+  // Visitor count: no id is sent, only whether this browser was counted before
+  const visit = (d) => request('/visits', { method: 'POST', body: JSON.stringify(d) });
 
   // Admin Stats
   async function getStats() { return request('/admin/stats'); }
@@ -268,7 +289,7 @@ const API = (() => {
     getStats, getSiteSettings, updateSiteSettings,
     getGallery, uploadGalleryImage, deleteGalleryImage,
     getCategories, createCategory, deleteCategory,
-    legal, account, complaints, admin,
+    legal, account, complaints, admin, visit,
   };
 
 })();

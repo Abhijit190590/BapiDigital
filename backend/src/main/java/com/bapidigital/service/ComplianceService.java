@@ -34,6 +34,7 @@ public class ComplianceService {
         m.put("failedCustomerLogins24h", audit.countByActionAndAtAfter("CUSTOMER_LOGIN_FAILED", day));
         m.put("lockouts24h", audit.countByActionAndAtAfter("LOGIN_BLOCKED_LOCKOUT", day));
         m.put("warnings7d", audit.countBySeverityAndAtAfter("WARN", week));
+        m.put("denied7d", audit.countByActionAndAtAfter("ACCESS_DENIED", week));
         m.put("alerts7d", audit.countBySeverityAndAtAfter("ALERT", week));
         m.put("recentAlerts", audit.findBySeverityInOrderByAtDesc(List.of("WARN", "ALERT"),
                 org.springframework.data.domain.PageRequest.of(0, 20)).getContent());
@@ -50,6 +51,7 @@ public class ComplianceService {
         checks.put("GSTIN", notBlank(b.getGstin()));
         checks.put("Grievance officer name and contact", notBlank(b.getGrievanceOfficerName())
                 && (notBlank(b.getGrievanceOfficerEmail()) || notBlank(b.getGrievanceOfficerPhone())));
+        checks.put("Data-protection contact", !legal.dataContact().isEmpty());
         for (String t : PolicyDocument.TYPES) checks.put("Published policy: " + t, legal.current(t).isPresent());
         checks.put("Online payments configured", razorpay.configured());
         checks.put("Live (not test) payment keys", razorpay.configured() && !razorpay.testMode());
@@ -74,7 +76,7 @@ public class ComplianceService {
                 && !c.getAcknowledgedAt().isAfter(c.getCreatedAt().plusHours(48))).count());
         m.put("complaintsOpen", complaints.countByStatusIn(List.of("OPEN", "ACKNOWLEDGED", "IN_PROGRESS")));
         m.put("customers", customers.count());
-        m.put("deletionRequestsPending", customers.findByDeletionRequestedAtBefore(LocalDateTime.now().plusYears(1)).size());
+        m.put("deletionRequestsPending", customers.findByDeletionRequestedAtNotNull().size());
         m.put("generatedAt", LocalDateTime.now());
         return m;
     }

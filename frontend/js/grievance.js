@@ -21,12 +21,13 @@
       const c = JSON.parse(localStorage.getItem('bapi_customer') || 'null');
       if (c && API.account.isLoggedIn()) { $('cName').value = c.name || ''; $('cEmail').value = c.email || ''; }
     } catch (e) { /* ignore */ }
+    if (new URLSearchParams(location.search).get('about') === 'PRIVACY') $('cCategory').value = 'PRIVACY';
     const order = new URLSearchParams(location.search).get('order');
     if (order) { $('cOrder').value = order; $('cCategory').value = 'ORDER'; }
   }
 
   function renderComplaint(c) {
-    const replies = (c.replies || []).map(r => `<li><span class="muted">${fmt(r.at)}</span><p>${escapeHtml(r.message)}</p></li>`).join('');
+    const replies = (c.replies || []).map(r => `<li><span class="muted">${fmt(r.at)}</span><p>${escapeHtml(r.message).replace(/\n/g, '<br>')}</p></li>`).join('');
     return `<div class="ticket-card">
       <div class="ticket-head"><strong>${escapeHtml(c.ticket)}</strong><span class="status-pill s-${escapeHtml(c.status)}">${STATUS[c.status] || escapeHtml(c.status)}</span></div>
       <p><strong>${escapeHtml(c.subject)}</strong></p>

@@ -65,7 +65,11 @@ public class AdminController {
     @PutMapping("/config/whatsapp")
     public ResponseEntity<AdminConfig> updateWhatsApp(@RequestBody Map<String, String> body) {
         String number = body.get("whatsappNumber");
-        return ResponseEntity.ok(configService.updateWhatsAppNumber(number));
+        String before = configService.getWhatsAppNumber();
+        AdminConfig saved = configService.updateWhatsAppNumber(number);
+        // Orders and customers go to this number, so a change is worth noticing
+        if (!saved.getWhatsappNumber().equals(before)) audit.warn("WHATSAPP_NUMBER_CHANGED", null, "From " + before + " to " + saved.getWhatsappNumber());
+        return ResponseEntity.ok(saved);
     }
 
     // ========== Dashboard Stats ==========
@@ -76,6 +80,8 @@ public class AdminController {
         String whatsapp = configService.getWhatsAppNumber();
         return ResponseEntity.ok(Map.of(
                 "totalProducts", productCount,
+                "outOfStock", productService.getOutOfStockCount(),
+                "lowStock", productService.getLowStockCount(),
                 "whatsappNumber", whatsapp == null ? "" : whatsapp
         ));
     }

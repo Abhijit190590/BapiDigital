@@ -17,6 +17,9 @@ import java.util.NoSuchElementException;
  */
 @RestControllerAdvice
 public class GlobalExceptionHandler {
+    private final com.bapidigital.service.AuditService audit;
+
+    public GlobalExceptionHandler(com.bapidigital.service.AuditService audit) { this.audit = audit; }
 
     private static final Logger logger = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
@@ -36,7 +39,8 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler(org.springframework.security.access.AccessDeniedException.class)
-    public ResponseEntity<Map<String, String>> denied(org.springframework.security.access.AccessDeniedException e) {
+    public ResponseEntity<Map<String, String>> denied(org.springframework.security.access.AccessDeniedException e, jakarta.servlet.http.HttpServletRequest req) {
+        audit.warn("ACCESS_DENIED", null, req.getMethod() + " " + req.getRequestURI());
         return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of("error", "You do not have permission to do this"));
     }
 

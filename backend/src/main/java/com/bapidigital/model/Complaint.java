@@ -40,6 +40,9 @@ public class Complaint {
     private LocalDateTime resolvedAt;
     private LocalDateTime acknowledgeBy;
     private LocalDateTime resolveBy;
+    /** The customer closed the account: contact details are hidden from staff until they are erased. */
+    private boolean restricted;
+    private boolean anonymised;
 
     @Data
     public static class Reply {

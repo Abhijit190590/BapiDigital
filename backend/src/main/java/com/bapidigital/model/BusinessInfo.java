@@ -33,6 +33,13 @@ public class BusinessInfo {
     private String grievanceOfficerEmail;
     private String grievanceOfficerPhone;
 
+    // Who answers questions about personal data (DPDP Rules 2025, rule 9); the grievance officer if empty
+    private String dataContactName;
+    private String dataContactEmail;
+    private String dataContactPhone;
+    /** Complaint page of the Data Protection Board of India (rule 3). */
+    private String boardComplaintUrl;
+
     // Store rules
     private Integer returnWindowDays = 7;
     private Double shippingFee = 0.0;
@@ -49,6 +56,13 @@ public class BusinessInfo {
     private Integer auditRetentionDays = 365;
     /** Days after a deletion request before the account is erased automatically. */
     private Integer deletionGraceDays = 15;
+
+    /** Days to keep a finished complaint before personal details are removed. */
+    private Integer complaintRetentionDays = 1095;
+    /** Days without a sign-in after which an account counts as unused. */
+    private Integer inactiveAccountDays = 1095;
+    /** Show the number of visitors in the store's footer. */
+    private boolean showVisitorCount = true;
 
     private LocalDateTime updatedAt;
     private String updatedBy;

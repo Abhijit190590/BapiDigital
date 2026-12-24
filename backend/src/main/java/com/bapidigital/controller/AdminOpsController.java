@@ -23,6 +23,7 @@ public class AdminOpsController {
     private final ComplaintService complaints;
     private final StaffService staff;
     private final PrivacyService privacy;
+    private final com.bapidigital.service.DpdpService dpdp;
     private final ComplianceService compliance;
     private final CustomerRepository customerRepo;
     private final OrderRepository orderRepo;
@@ -30,10 +31,10 @@ public class AdminOpsController {
     private final AuditService audit;
 
     public AdminOpsController(OrderService orders, ReturnService returns, ComplaintService complaints, StaffService staff,
-                              PrivacyService privacy, ComplianceService compliance, CustomerRepository customerRepo,
+                              PrivacyService privacy, com.bapidigital.service.DpdpService dpdp, ComplianceService compliance, CustomerRepository customerRepo,
                               OrderRepository orderRepo, AuditLogRepository auditRepo, AuditService audit) {
         this.orders = orders; this.returns = returns; this.complaints = complaints; this.staff = staff;
-        this.privacy = privacy; this.compliance = compliance; this.customerRepo = customerRepo;
+        this.privacy = privacy; this.dpdp = dpdp; this.compliance = compliance; this.customerRepo = customerRepo;
         this.orderRepo = orderRepo; this.auditRepo = auditRepo; this.audit = audit;
     }
 
@@ -41,11 +42,21 @@ public class AdminOpsController {
     @GetMapping("/orders")
     public Page<Order> orders(@RequestParam(required = false) String status,
                               @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "50") int size) {
-        return orders.list(status, page, size);
+        // Phone numbers are masked in lists; opening an order shows them and is recorded
+        return orders.list(status, page, size).map(o -> {
+            PrivacyService.hideClosed(o);
+            o.setCustomerPhone(PrivacyService.maskPhone(o.getCustomerPhone()));
+            o.setCustomerEmail(PrivacyService.maskEmail(o.getCustomerEmail()));
+            o.setShippingAddress(null);
+            return o;
+        });
     }
 
     @GetMapping("/orders/{number}")
-    public Order order(@PathVariable String number) { return orders.get(number); }
+    public Order order(@PathVariable String number) {
+        audit.info("ORDER_VIEWED", number, null);
+        return PrivacyService.hideClosed(orders.get(number));
+    }
 
     @PutMapping("/orders/{number}/status")
     public Order status(@PathVariable String number, @RequestBody Map<String, String> b, Principal p) {
@@ -66,12 +77,37 @@ public class AdminOpsController {
 
     // ---------- Complaints ----------
     @GetMapping("/complaints")
-    public List<Complaint> complaints() { return complaints.all(); }
+    public List<Complaint> complaints() {
+        return complaints.all().stream().map(AdminOpsController::masked).toList();
+    }
+
+    private static Complaint masked(Complaint c) {
+        boolean hide = c.isRestricted() && !c.isAnonymised();
+        if (hide) c.setName("Closed account");
+        c.setEmail(hide ? "" : PrivacyService.maskEmail(c.getEmail()));
+        c.setPhone(hide ? null : PrivacyService.maskPhone(c.getPhone()));
+        return c;
+    }
+
+    @GetMapping("/complaints/{ticket}/contact")
+    public Map<String, Object> complaintContact(@PathVariable String ticket) {
+        Complaint c = complaints.all().stream().filter(x -> x.getTicket().equals(ticket)).findFirst()
+                .orElseThrow(() -> new NoSuchElementException("Complaint not found"));
+        if (c.isRestricted()) throw new IllegalArgumentException("This customer closed the account");
+        audit.info("COMPLAINT_CONTACT_VIEWED", ticket, null);
+        return contact(c.getEmail(), c.getPhone());
+    }
+
+    private static Map<String, Object> contact(String email, String phone) {
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("email", email); m.put("phone", phone);
+        return m;
+    }
 
     @PutMapping("/complaints/{ticket}")
     public Complaint respond(@PathVariable String ticket, @RequestBody Map<String, Object> b, Principal p) {
-        return complaints.respond(ticket, (String) b.get("status"), (String) b.get("message"),
-                Boolean.TRUE.equals(b.get("internal")), (String) b.get("assignedTo"), p.getName());
+        return masked(complaints.respond(ticket, (String) b.get("status"), (String) b.get("message"),
+                Boolean.TRUE.equals(b.get("internal")), (String) b.get("assignedTo"), p.getName()));
     }
 
     // ---------- Customers ----------
@@ -83,7 +119,7 @@ public class AdminOpsController {
             if (!s.isEmpty() && !(c.getEmail().contains(s) || (c.getName() != null && c.getName().toLowerCase().contains(s))
                     || (c.getPhone() != null && c.getPhone().contains(s)))) continue;
             Map<String, Object> m = new LinkedHashMap<>();
-            m.put("id", c.getId()); m.put("name", c.getName()); m.put("email", c.getEmail()); m.put("phone", c.getPhone());
+            m.put("id", c.getId()); m.put("name", c.getName()); m.put("email", PrivacyService.maskEmail(c.getEmail())); m.put("phone", PrivacyService.maskPhone(c.getPhone()));
             m.put("active", c.isActive()); m.put("createdAt", c.getCreatedAt()); m.put("lastLoginAt", c.getLastLoginAt());
             m.put("marketingOptIn", c.isMarketingOptIn()); m.put("deletionRequestedAt", c.getDeletionRequestedAt());
             m.put("orders", orderRepo.findByCustomerIdOrderByCreatedAtDesc(c.getId()).size());
@@ -93,10 +129,18 @@ public class AdminOpsController {
         return out;
     }
 
+    @GetMapping("/customers/{id}/contact")
+    public Map<String, Object> customerContact(@PathVariable String id) {
+        Customer c = customerRepo.findById(id).orElseThrow(() -> new NoSuchElementException("Customer not found"));
+        audit.info("CUSTOMER_CONTACT_VIEWED", id, null);
+        return contact(c.getEmail(), c.getPhone());
+    }
+
     @GetMapping("/customers/{id}")
+    @PreAuthorize("hasAnyRole('OWNER','MANAGER')")
     public Map<String, Object> customer(@PathVariable String id) {
         audit.info("CUSTOMER_VIEWED", id, null);
-        return privacy.export(id);
+        return dpdp.export(id);
     }
 
     @PutMapping("/customers/{id}/status")
@@ -112,9 +156,8 @@ public class AdminOpsController {
 
     @DeleteMapping("/customers/{id}")
     @PreAuthorize("hasRole('OWNER')")
-    public Map<String, String> erase(@PathVariable String id, Principal p) {
-        privacy.erase(id, p.getName());
-        return Map.of("message", "Customer data erased");
+    public Map<String, Object> erase(@PathVariable String id, Principal p) {
+        return Map.of("eraseAfter", privacy.close(id, "CLOSED_BY_STORE", p.getName()).getEraseAfter());
     }
 
     // ---------- Staff (OWNER only via SecurityConfig) ----------

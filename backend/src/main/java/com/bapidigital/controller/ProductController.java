@@ -22,28 +22,34 @@ public class ProductController {
     public ResponseEntity<Page<Product>> getAllProducts(
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
-        return ResponseEntity.ok(productService.getAllProducts(page, size));
+        return ResponseEntity.ok(productService.getAllProducts(page, size).map(ProductController::forPublic));
     }
 
     @GetMapping("/{id}")
     public ResponseEntity<?> getProductById(@PathVariable String id) {
         return productService.getProductById(id)
-                .map(ResponseEntity::ok)
+                .map(ProductController::forPublic).map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
     }
 
     @GetMapping("/search")
     public ResponseEntity<List<Product>> searchProducts(@RequestParam String q) {
-        return ResponseEntity.ok(productService.searchProducts(q));
+        return ResponseEntity.ok(productService.searchProducts(q).stream().map(ProductController::forPublic).toList());
     }
 
     @GetMapping("/category/{category}")
     public ResponseEntity<List<Product>> getByCategory(@PathVariable String category) {
-        return ResponseEntity.ok(productService.getProductsByCategory(category));
+        return ResponseEntity.ok(productService.getProductsByCategory(category).stream().map(ProductController::forPublic).toList());
     }
 
     @GetMapping("/recent")
     public ResponseEntity<List<Product>> getRecentProducts() {
-        return ResponseEntity.ok(productService.getRecentProducts());
+        return ResponseEntity.ok(productService.getRecentProducts().stream().map(ProductController::forPublic).toList());
+    }
+
+    /** The note staff write when hiding a product is not for customers. */
+    private static Product forPublic(Product p) {
+        p.setModerationNote(null);
+        return p;
     }
 }

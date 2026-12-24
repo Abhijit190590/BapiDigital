@@ -19,8 +19,10 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 public class SecurityConfig {
  
     private final JwtAuthFilter jwtAuthFilter;
+    private final com.bapidigital.service.AuditService audit;
  
-    public SecurityConfig(JwtAuthFilter jwtAuthFilter) {
+    public SecurityConfig(JwtAuthFilter jwtAuthFilter, com.bapidigital.service.AuditService audit) {
+        this.audit = audit;
         this.jwtAuthFilter = jwtAuthFilter;
     }
  
@@ -37,14 +39,14 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.GET, "/api/products/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/gallery").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/categories").permitAll()
-                .requestMatchers(HttpMethod.POST, "/api/customer/register", "/api/customer/login").permitAll()
+                .requestMatchers(HttpMethod.POST, "/api/customer/register", "/api/customer/login", "/api/visits").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/legal/**").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/complaints", "/api/complaints/track").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/payments/webhook").permitAll()
                 .requestMatchers("/api/customer/**", "/api/orders/**", "/api/payments/**").hasRole("CUSTOMER")
                 // Role-based access for staff: OWNER > MANAGER > SUPPORT
                 .requestMatchers("/api/admin/staff/**", "/api/admin/legal/**", "/api/admin/config/**",
-                        "/api/admin/retention/**", "/api/admin/audit/**").hasRole("OWNER")
+                        "/api/admin/retention/**", "/api/admin/audit/**", "/api/admin/dpdp/**").hasRole("OWNER")
                 .requestMatchers("/api/admin/products/**", "/api/categories/admin/**", "/api/gallery/admin/**")
                         .hasAnyRole("OWNER", "MANAGER")
                 .requestMatchers("/actuator/health", "/actuator/info").permitAll()
@@ -64,6 +66,7 @@ public class SecurityConfig {
                     res.getWriter().write("{\"error\":\"Please log in\"}");
                 })
                 .accessDeniedHandler((req, res, ex) -> {
+                    audit.warn("ACCESS_DENIED", null, req.getMethod() + " " + req.getRequestURI());
                     res.setStatus(403); res.setContentType("application/json");
                     res.getWriter().write("{\"error\":\"You do not have permission to do this\"}");
                 }))

@@ -17,6 +17,7 @@ public class GalleryService {
 
     public GalleryImage uploadImage(GalleryImage image) {
         ImageValidator.validate(image.getImageUrl());
+        if (!image.isPeopleAgreed()) throw new IllegalArgumentException("Confirm that everyone in the photo agreed to be shown");
         image.setId(null);
         image.setCreatedAt(java.time.LocalDateTime.now());
         return galleryRepository.save(image);

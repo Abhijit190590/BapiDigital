@@ -13,6 +13,10 @@ public interface ProductRepository extends MongoRepository<Product, String> {
 
     Page<Product> findAllByOrderByCreatedAtDesc(Pageable pageable);
 
+    /** Products in the store whose tracked stock is within the range (both ends included). */
+    @Query(value = "{ 'hidden': { $ne: true }, 'stock': { $gte: ?0, $lte: ?1 } }", count = true)
+    long countVisibleWithStockBetween(int min, int max);
+
     @Query(value = "{ 'hidden': { $ne: true } }", sort = "{ 'createdAt': -1 }")
     Page<Product> findVisible(Pageable pageable);
 

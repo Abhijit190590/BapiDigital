@@ -24,7 +24,8 @@ public class AuditLog {
     private String action;     // e.g. LOGIN_SUCCESS, LOGIN_FAILED, PRODUCT_UPDATE, ORDER_STATUS
     private String target;     // id of the affected object
     private String details;
-    private String ip;
+    private String ip;         // as reported; a caller can fake this
+    private String via;        // the address that really connected, when it is different
     /** INFO, WARN (suspicious), ALERT (possible incident) */
     @Indexed
     private String severity = "INFO";

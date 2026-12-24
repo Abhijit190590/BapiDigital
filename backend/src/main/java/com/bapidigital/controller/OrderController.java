@@ -47,28 +47,38 @@ public class OrderController {
 
     @PostMapping("/api/orders")
     public Order place(@RequestBody OrderService.PlaceRequest r, Principal p) {
-        return orders.place(p.getName(), r);
+        return forCustomer(orders.place(p.getName(), r));
     }
 
     @GetMapping("/api/orders")
     public List<Order> mine(Principal p) {
-        return orders.forCustomer(p.getName());
+        return orders.forCustomer(p.getName()).stream().map(OrderController::forCustomer).toList();
     }
 
     @GetMapping("/api/orders/{number}")
     public Order one(@PathVariable String number, Principal p) {
-        return orders.getForCustomer(p.getName(), number);
+        return forCustomer(orders.getForCustomer(p.getName(), number));
     }
 
     @PostMapping("/api/orders/{number}/cancel")
     public Order cancel(@PathVariable String number, @RequestBody(required = false) Map<String, String> body, Principal p) {
-        return orders.cancelByCustomer(p.getName(), number, body == null ? null : body.get("reason"));
+        return forCustomer(orders.cancelByCustomer(p.getName(), number, body == null ? null : body.get("reason")));
     }
 
     @PostMapping("/api/payments/verify")
     public Order verify(@RequestBody Map<String, String> b, Principal p) {
-        return orders.verifyPayment(p.getName(), b.get("orderNumber"), b.get("razorpay_order_id"),
-                b.get("razorpay_payment_id"), b.get("razorpay_signature"));
+        return forCustomer(orders.verifyPayment(p.getName(), b.get("orderNumber"), b.get("razorpay_order_id"),
+                b.get("razorpay_payment_id"), b.get("razorpay_signature")));
+    }
+
+    /** Staff usernames are half of a staff login, so customers do not get them. The change is only in the reply. */
+    private static Order forCustomer(Order o) {
+        hideStaff(o.getHistory());
+        return o;
+    }
+
+    static void hideStaff(List<Order.StatusEvent> history) {
+        history.forEach(h -> { if (h.getBy() != null && !java.util.Set.of("customer", "system").contains(h.getBy())) h.setBy("store"); });
     }
 
     @PostMapping("/api/payments/webhook")

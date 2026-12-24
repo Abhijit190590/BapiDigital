@@ -26,7 +26,7 @@
     toggle.addEventListener('click', () => {
       const open = nav.classList.toggle('open');
       toggle.setAttribute('aria-expanded', String(open));
-      toggle.textContent = open ? '✕' : '☰';
+      toggle.classList.toggle('is-open', open);
     });
   }
 
@@ -70,7 +70,7 @@
 
   function maxQty(item) { return item.stock == null ? 99 : Math.min(99, item.stock); }
 
-  function addToCart(product, qty = 1) {
+  function addToCart(product, qty = 1, { openBag: open = false } = {}) {
     if (product.stock === 0) { showToast('Sorry, this item is out of stock.', 'error'); return false; }
     const cart = readCart();
     let line = cart.find(i => i.id === product.id);
@@ -88,7 +88,8 @@
     if (!writeCart(cart)) return false;
     if (line.qty === before) { showToast(`You already have all ${line.qty} available in your cart.`, 'warning'); return false; }
     if (line.qty < wanted) showToast(`Only ${line.qty} available — added ${line.qty - before} to cart.`, 'warning');
-    else showToast(`Added ${product.name} to cart`);
+    else if (!open) showToast(`Added ${product.name} to cart`);
+    if (open) openBag();
     return true;
   }
 
@@ -139,6 +140,67 @@
     return p.stock <= 5 ? 'low' : 'in';
   }
 
+  const CHAT_ICON = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1.3-4A8 8 0 1 1 8.5 19L4 20Z"/></svg>';
+
+  // --- Bag drawer: slides in after "Add to cart"; the full cart page stays at cart.html ---
+  let bag = null;
+  function renderBag() {
+    const cart = readCart();
+    bag.querySelector('.bag-items').innerHTML = cart.length ? cart.map(i => `
+      <div class="bag-item" data-id="${escapeHtml(i.id)}">
+        <img src="${i.image ? safeImageUrl(i.image) : escapeHtml(getPlaceholderImage())}" alt="">
+        <div>
+          <a href="${escapeHtml(`product.html?id=${encodeURIComponent(i.id)}`)}">${escapeHtml(i.name)}</a>
+          <div class="bag-price">${formatPrice(i.price)}</div>
+          <div class="bag-row">
+            <div class="bag-qty">
+              <button type="button" data-step="-1" aria-label="Decrease quantity of ${escapeHtml(i.name)}">−</button>
+              <span>${i.qty}</span>
+              <button type="button" data-step="1" aria-label="Increase quantity of ${escapeHtml(i.name)}">+</button>
+            </div>
+            <button type="button" class="bag-remove" data-remove aria-label="Remove ${escapeHtml(i.name)}">Remove</button>
+          </div>
+        </div>
+      </div>`).join('') : '<p class="bag-empty">Your cart is empty</p>';
+    bag.querySelector('.bag-foot').hidden = !cart.length;
+    bag.querySelector('#bagTotal').textContent = formatPrice(cartTotal(cart));
+  }
+  function openBag() {
+    if (!bag) {
+      bag = document.createElement('dialog');
+      bag.className = 'bag';
+      bag.setAttribute('aria-labelledby', 'bagTitle');
+      bag.innerHTML = `
+        <div class="bag-head"><h2 id="bagTitle">Your cart</h2>
+          <button type="button" class="bag-close" data-close aria-label="Close cart">×</button></div>
+        <div class="bag-items"></div>
+        <div class="bag-foot">
+          <div class="bag-row"><span>Subtotal</span><span id="bagTotal"></span></div>
+          <a class="btn btn-primary btn-lg" href="checkout.html">Checkout →</a>
+          <a class="btn btn-outline" href="cart.html">View cart</a>
+        </div>`;
+      bag.addEventListener('click', (e) => {
+        if (e.target === bag && e.clientX < bag.getBoundingClientRect().left || e.target.closest('[data-close]')) { bag.close(); return; }
+        const id = e.target.closest('.bag-item')?.dataset.id;
+        if (!id) return;
+        const step = e.target.closest('[data-step]');
+        if (step) {
+          const line = readCart().find(i => i.id === id);
+          if (line) setCartQty(id, line.qty + Number(step.dataset.step));
+        } else if (e.target.closest('[data-remove]')) removeFromCart(id);
+        else return;
+        const pressed = step?.dataset.step;
+        renderBag();
+        // Re-rendering drops keyboard focus; put it back where the shopper was
+        const row = [...bag.querySelectorAll('.bag-item')].find(r => r.dataset.id === id);
+        (row && pressed ? row.querySelector(`[data-step="${pressed}"]`) : bag.querySelector('[data-close]')).focus();
+      });
+      document.body.appendChild(bag);
+    }
+    renderBag();
+    if (!bag.open) bag.showModal();
+  }
+
   // --- Product cards (home, shop, wishlist) ---
   const productRegistry = new Map();
 
@@ -168,7 +230,7 @@
         <div class="product-actions">
           <button class="btn-cart" data-action="cart" data-id="${id}" ${state === 'out' ? 'disabled' : ''}>
             ${state === 'out' ? 'Out of stock' : 'Add to cart'}</button>
-          <button class="btn-whatsapp" data-action="whatsapp" data-id="${id}" aria-label="Ask about this on WhatsApp">💬</button>
+          <button class="btn-whatsapp" data-action="whatsapp" data-id="${id}" aria-label="Ask about this on WhatsApp">${CHAT_ICON}</button>
         </div>
       </article>`;
   }
@@ -224,7 +286,7 @@
       a.target = '_blank';
       a.rel = 'noopener';
       a.setAttribute('aria-label', 'Chat with us on WhatsApp');
-      a.textContent = '💬';
+      a.innerHTML = CHAT_ICON;
       document.body.appendChild(a);
       const contact = document.getElementById('footerContact');
       if (contact) contact.textContent = `WhatsApp: +${number}`;
@@ -241,7 +303,7 @@
     if (!product) return;
     const action = btn.dataset.action;
     if (action === 'cart') {
-      addToCart(product);
+      addToCart(product, 1, { openBag: true });
     } else if (action === 'wishlist') {
       const on = toggleWishlist(product.id);
       btn.classList.toggle('active', on);
@@ -285,6 +347,40 @@
     el.innerHTML = lines.join('<br>');
   }
 
+  /**
+   * Visitor count. The browser keeps only the date it was last counted, and sends two yes/no answers:
+   * no IP address, cookie or id is stored. Staff looking at the store and automated browsers are not counted.
+   */
+  async function countVisit() {
+    const bar = document.querySelector('.footer-bottom');
+    if (!bar || location.pathname.includes('/admin/')) return;
+    const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+    const last = localStorage.getItem('bapi_visit');
+    const count = !API.isLoggedIn() && !navigator.webdriver;
+    try {
+      const { total } = await API.visit({ count, firstToday: last !== today, firstEver: !last });
+      if (count) localStorage.setItem('bapi_visit', today);
+      if (total == null) return;
+      const el = document.createElement('span');
+      el.className = 'visitor-count';
+      el.textContent = `${total.toLocaleString('en-IN')} ${total === 1 ? 'visitor' : 'visitors'}`;
+      bar.append(el);
+    } catch (e) { /* the number is optional */ }
+  }
+
+  /** The Google map loads only when someone asks for it, so Google gets nothing before that. */
+  function initMap() {
+    const btn = document.getElementById('showMap');
+    if (!btn) return;
+    btn.addEventListener('click', () => {
+      const f = document.createElement('iframe');
+      f.title = 'Bapi Digital location on Google Maps';
+      f.src = btn.dataset.src;
+      f.allowFullscreen = true;
+      btn.closest('.map-frame').replaceChildren(f);
+    });
+  }
+
   /** Marks the account icon when a shopper is signed in. */
   function initAccountBadge() {
     const btn = document.getElementById('accountBtn');
@@ -297,7 +393,7 @@
   window.Shop = {
     renderProductGrid, productCardHtml, priceHtml, onSale, effectivePrice, stockState,
     getWhatsAppNumber: getShopWhatsApp, openWhatsApp,
-    addToCart, setCartQty, removeFromCart, clearCart, readCart, cartCount, cartTotal,
+    addToCart, openBag, registerProduct: (p) => productRegistry.set(p.id, p), setCartQty, removeFromCart, clearCart, readCart, cartCount, cartTotal,
     readWishlist, toggleWishlist, updateBadges, getBusiness,
   };
 
@@ -309,6 +405,12 @@
 
       const root = document.documentElement;
       
+      // Saving any setting in the admin also stores the colour pickers, so a shop that never chose
+      // colours has the original defaults saved. Those must not override the current theme.
+      const OLD_DEFAULTS = { colorPrimary: '#6366f1', colorBgPrimary: '#fcfcfd', colorTextPrimary: '#1e293b', colorBgDark: '#0f172a', colorTextDark: '#f1f5f9' };
+      const keys = Object.keys(OLD_DEFAULTS);
+      if (keys.every(k => !settings[k] || settings[k].toLowerCase() === OLD_DEFAULTS[k])) keys.forEach(k => { settings[k] = null; });
+
       // Apply Colors
       if (settings.colorPrimary) root.style.setProperty('--dynamic-primary', settings.colorPrimary);
       if (settings.colorBgPrimary) root.style.setProperty('--dynamic-bg-main', settings.colorBgPrimary);
@@ -384,6 +486,8 @@
     initFooter();
     initBusinessFooter();
     initAccountBadge();
+    initMap();
+    countVisit();
     updateBadges();
     initFloatingWhatsApp();
     applyGlobalSettings();

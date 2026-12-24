@@ -20,11 +20,11 @@ public class ComplaintService {
 
     private final ComplaintRepository repo;
     private final AuditService audit;
+    private final LegalService legal;
     private final SecureRandom random = new SecureRandom();
-    /** Simple spam guard: max 5 complaints per IP per hour. */
-    private final Map<String, List<Long>> recent = new ConcurrentHashMap<>();
 
-    public ComplaintService(ComplaintRepository repo, AuditService audit) {
+    public ComplaintService(ComplaintRepository repo, AuditService audit, LegalService legal) {
+        this.legal = legal;
         this.repo = repo;
         this.audit = audit;
     }
@@ -37,11 +37,6 @@ public class ComplaintService {
     }
 
     public Complaint create(CreateRequest r, String customerId) {
-        String ip = String.valueOf(AuditService.clientIp());
-        long now = System.currentTimeMillis();
-        List<Long> times = recent.computeIfAbsent(ip, k -> Collections.synchronizedList(new ArrayList<>()));
-        times.removeIf(t -> t < now - 3_600_000);
-        if (times.size() >= 5) throw com.bapidigital.config.ApiException.tooMany("Too many complaints from this network. Please try again later.");
         if (r.name() == null || r.name().isBlank()) throw new IllegalArgumentException("Please enter your name");
         String email = CustomerService.cleanEmail(r.email());
         if (r.subject() == null || r.subject().isBlank()) throw new IllegalArgumentException("Please enter a subject");
@@ -58,7 +53,6 @@ public class ComplaintService {
         c.setMessage(limit(r.message(), 3000));
         c.setAcknowledgeBy(c.getCreatedAt().plusHours(48));
         c.setResolveBy(c.getCreatedAt().plusDays(30));
-        times.add(now);
         c = repo.save(c);
         audit.recordAs("INFO", email, "COMPLAINT_FILED", c.getTicket());
         return c;
@@ -69,15 +63,21 @@ public class ComplaintService {
         Complaint c = repo.findByTicket(ticket == null ? "" : ticket.trim().toUpperCase())
                 .filter(x -> x.getEmail().equalsIgnoreCase(email == null ? "" : email.trim()))
                 .orElseThrow(() -> new NoSuchElementException("No complaint found for this ticket and email"));
-        c.getReplies().removeIf(Complaint.Reply::isInternal);
-        c.setAssignedTo(null);
-        return c;
+        return forPublic(c);
     }
 
     public List<Complaint> forCustomer(String customerId) {
         List<Complaint> list = repo.findByCustomerIdOrderByCreatedAtDesc(customerId);
-        list.forEach(c -> { c.getReplies().removeIf(Complaint.Reply::isInternal); c.setAssignedTo(null); });
+        list.forEach(ComplaintService::forPublic);
         return list;
+    }
+
+    /** What a customer may see: no internal notes, and no staff usernames (they are half of a staff login). Never saved. */
+    private static Complaint forPublic(Complaint c) {
+        c.getReplies().removeIf(Complaint.Reply::isInternal);
+        c.getReplies().forEach(r -> r.setBy("Bapi Digital"));
+        c.setAssignedTo(null);
+        return c;
     }
 
     public List<Complaint> all() { return repo.findAllByOrderByCreatedAtDesc(); }
@@ -88,7 +88,7 @@ public class ComplaintService {
         if (message != null && !message.isBlank()) {
             Complaint.Reply r = new Complaint.Reply();
             r.setBy(by);
-            r.setMessage(limit(message, 3000));
+            r.setMessage(limit(message, 3000) + (internal || !"PRIVACY".equals(c.getCategory()) ? "" : contactLine()));
             r.setInternal(internal);
             c.getReplies().add(r);
             if (!internal && "OPEN".equals(c.getStatus())) status = status == null || "OPEN".equals(status) ? "ACKNOWLEDGED" : status;
@@ -104,6 +104,12 @@ public class ComplaintService {
         }
         audit.info("COMPLAINT_UPDATED", ticket, c.getStatus());
         return repo.save(c);
+    }
+
+    /** Rule 9: every answer about someone's data names the person who can answer questions. */
+    private String contactLine() {
+        Map<String, String> who = legal.dataContact();
+        return who.isEmpty() ? "" : "\n\nQuestions about your personal data: " + String.join(", ", who.values());
     }
 
     /** Overdue complaints for the dashboard: not acknowledged in 48 h or not resolved in 30 days. */

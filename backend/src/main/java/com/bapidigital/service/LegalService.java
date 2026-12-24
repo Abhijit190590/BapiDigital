@@ -13,6 +13,9 @@ import java.util.*;
 @Service
 public class LegalService {
 
+    /** Raise this when the text in frontend/js/notice.js changes: customers are then shown the notice again. */
+    public static final int NOTICE_VERSION = 1;
+
     private final BusinessInfoRepository infoRepo;
     private final PolicyRepository policyRepo;
     private final AuditService audit;
@@ -27,10 +30,30 @@ public class LegalService {
         return infoRepo.findById("main").orElseGet(BusinessInfo::new);
     }
 
+    /** Who answers questions about personal data: the data contact, else the grievance officer. Empty if neither is set. */
+    public Map<String, String> dataContact() {
+        BusinessInfo b = info();
+        boolean own = notBlank(b.getDataContactEmail()) || notBlank(b.getDataContactPhone());
+        String name = own ? b.getDataContactName() : b.getGrievanceOfficerName();
+        String email = own ? b.getDataContactEmail() : b.getGrievanceOfficerEmail();
+        String phone = own ? b.getDataContactPhone() : b.getGrievanceOfficerPhone();
+        Map<String, String> m = new LinkedHashMap<>();
+        if (!notBlank(email) && !notBlank(phone)) return m;
+        if (notBlank(name)) m.put("name", name.trim());
+        if (notBlank(email)) m.put("email", email.trim());
+        if (notBlank(phone)) m.put("phone", phone.trim());
+        return m;
+    }
+
+    private static boolean notBlank(String s) { return s != null && !s.isBlank(); }
+
     public BusinessInfo updateInfo(BusinessInfo in, String by) {
         if (in.getEmail() != null && !in.getEmail().isBlank()) CustomerService.cleanEmail(in.getEmail());
         if (in.getGrievanceOfficerEmail() != null && !in.getGrievanceOfficerEmail().isBlank())
             CustomerService.cleanEmail(in.getGrievanceOfficerEmail());
+        if (notBlank(in.getDataContactEmail())) CustomerService.cleanEmail(in.getDataContactEmail());
+        if (notBlank(in.getBoardComplaintUrl()) && !in.getBoardComplaintUrl().trim().matches("https://[\\w.-]+(/\\S*)?"))
+            throw new IllegalArgumentException("The Board link must start with https://");
         if (in.getGstin() != null && !in.getGstin().isBlank()
                 && !in.getGstin().trim().toUpperCase().matches("\\d{2}[A-Z]{5}\\d{4}[A-Z][A-Z\\d]Z[A-Z\\d]")) {
             throw new IllegalArgumentException("GSTIN does not look valid (15 characters, e.g. 19ABCDE1234F1Z5)");
@@ -40,7 +63,9 @@ public class LegalService {
         nonNegative(in.getFreeShippingAbove(), "Free shipping threshold");
         range(in.getReturnWindowDays(), 0, 90, "Return window");
         range(in.getOrderRetentionDays(), 365, 3650, "Order retention");
-        range(in.getAuditRetentionDays(), 90, 3650, "Audit log retention");
+        range(in.getAuditRetentionDays(), 365, 3650, "Audit log retention"); // rule 8(3): at least one year
+        range(in.getComplaintRetentionDays(), 365, 3650, "Complaint retention");
+        range(in.getInactiveAccountDays(), 365, 3650, "Unused account period");
         range(in.getDeletionGraceDays(), 0, 30, "Deletion grace period");
         if (!in.isOnlinePaymentEnabled() && !in.isCodEnabled() && !in.isWhatsappOrderEnabled())
             throw new IllegalArgumentException("Enable at least one way to order");

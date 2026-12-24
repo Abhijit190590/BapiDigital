@@ -29,7 +29,7 @@ public class StaffService {
         if (username == null || !username.matches("[a-zA-Z0-9._-]{3,40}"))
             throw new IllegalArgumentException("Username must be 3-40 letters, numbers, dots, dashes or underscores");
         if (!AdminUser.isValidRole(role)) throw new IllegalArgumentException("Role must be OWNER, MANAGER or SUPPORT");
-        PasswordPolicy.check(password);
+        PasswordPolicy.checkStaff(password);
         if (repo.findByUsername(username).isPresent()) throw ApiException.conflict("That username is taken");
         AdminUser u = new AdminUser();
         u.setUsername(username);
@@ -55,7 +55,7 @@ public class StaffService {
             u.setActive(active);
         }
         if (newPassword != null && !newPassword.isEmpty()) {
-            PasswordPolicy.check(newPassword);
+            PasswordPolicy.checkStaff(newPassword);
             u.setPassword(encoder.encode(newPassword));
         }
         boolean remainingOwner = repo.findAll().stream().anyMatch(x -> !x.getId().equals(id) && x.isActive() && AdminUser.OWNER.equals(x.getRole()))

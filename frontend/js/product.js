@@ -139,7 +139,7 @@
     $('qtyMinus').addEventListener('click', () => { $('qtyInput').value = qty() - 1; qty(); });
     $('qtyPlus').addEventListener('click', () => { $('qtyInput').value = qty() + 1; qty(); });
     $('qtyInput').addEventListener('change', qty);
-    $('addToCartBtn').addEventListener('click', () => Shop.addToCart(product, qty()));
+    $('addToCartBtn').addEventListener('click', () => Shop.addToCart(product, qty(), { openBag: true }));
     $('buyNowBtn').addEventListener('click', () => {
       const q = qty();
       Shop.openWhatsApp(`Hi, I'd like to order:\n${product.name} × ${q} — ${formatPrice(Shop.effectivePrice(product) * q)}\n${location.href}\n\nIs it available?`);

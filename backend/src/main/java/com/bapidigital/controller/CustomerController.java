@@ -15,19 +15,21 @@ import java.util.Map;
 public class CustomerController {
 
     private final CustomerService service;
+    private final com.bapidigital.service.RateGuard guard;
 
-    public CustomerController(CustomerService service) {
+    public CustomerController(CustomerService service, com.bapidigital.service.RateGuard guard) {
+        this.guard = guard;
         this.service = service;
     }
 
     public record RegisterRequest(String name, String email, String phone, String password,
-                                  boolean acceptTerms, boolean marketingOptIn,
-                                  Integer termsVersion, Integer privacyVersion) {}
+                                  boolean acceptTerms, boolean dataConsent, boolean adult, boolean marketingOptIn, String language) {}
 
     @PostMapping("/register")
     public ResponseEntity<?> register(@RequestBody RegisterRequest r) {
+        guard.check("register", 10, 100);
         return ResponseEntity.ok(service.register(r.name(), r.email(), r.phone(), r.password(),
-                r.acceptTerms(), r.marketingOptIn(), r.termsVersion(), r.privacyVersion()));
+                r.acceptTerms(), r.dataConsent(), r.adult(), r.marketingOptIn(), r.language()));
     }
 
     @PostMapping("/login")
@@ -69,7 +71,19 @@ public class CustomerController {
 
     @PutMapping("/consents")
     public Customer consent(@RequestBody Map<String, Object> body, Principal p) {
-        return service.setConsent(p.getName(), String.valueOf(body.get("type")), Boolean.TRUE.equals(body.get("granted")));
+        return service.setConsent(p.getName(), String.valueOf(body.get("type")), Boolean.TRUE.equals(body.get("granted")),
+                body.get("language") == null ? null : String.valueOf(body.get("language")));
+    }
+
+    @PostMapping("/change-email")
+    public Customer changeEmail(@RequestBody Map<String, String> body, Principal p) {
+        return service.changeEmail(p.getName(), body.get("password"), body.get("email"));
+    }
+
+    /** Right to nominate. An empty name removes the nominee. */
+    @PutMapping("/nominee")
+    public Customer nominee(@RequestBody Customer.Nominee n, Principal p) {
+        return service.setNominee(p.getName(), n);
     }
 
     @PostMapping("/accept-policy")

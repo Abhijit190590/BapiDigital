@@ -12,8 +12,10 @@ import java.util.List;
 public class GalleryController {
 
     private final GalleryService galleryService;
+    private final com.bapidigital.service.AuditService audit;
 
-    public GalleryController(GalleryService galleryService) {
+    public GalleryController(GalleryService galleryService, com.bapidigital.service.AuditService audit) {
+        this.audit = audit;
         this.galleryService = galleryService;
     }
 
@@ -24,12 +26,15 @@ public class GalleryController {
 
     @PostMapping("/admin/upload")
     public ResponseEntity<GalleryImage> uploadImage(@RequestBody GalleryImage image) {
-        return ResponseEntity.ok(galleryService.uploadImage(image));
+        GalleryImage saved = galleryService.uploadImage(image);
+        audit.info("GALLERY_PHOTO_ADDED", saved.getId(), saved.getCaption());
+        return ResponseEntity.ok(saved);
     }
 
     @DeleteMapping("/admin/{id}")
     public ResponseEntity<Void> deleteImage(@PathVariable String id) {
         galleryService.deleteImage(id);
+        audit.warn("GALLERY_PHOTO_DELETED", id, null);
         return ResponseEntity.ok().build();
     }
 }

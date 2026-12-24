@@ -16,5 +16,7 @@ public class GalleryImage {
     private String id;
     private String imageUrl;
     private String caption;
+    /** Staff confirmed that everyone recognisable agreed to be shown (a parent for a child). */
+    private boolean peopleAgreed;
     private LocalDateTime createdAt = LocalDateTime.now();
 }

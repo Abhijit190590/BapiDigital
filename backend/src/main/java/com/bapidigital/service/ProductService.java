@@ -101,6 +101,15 @@ public class ProductService {
         return productRepository.count();
     }
 
+    public long getOutOfStockCount() {
+        return productRepository.countVisibleWithStockBetween(0, 0);
+    }
+
+    /** Low stock means 1 to 5 left, as in the store and the admin product list. */
+    public long getLowStockCount() {
+        return productRepository.countVisibleWithStockBetween(1, 5);
+    }
+
     private void validateProduct(Product product) {
         if (product.getName() == null || product.getName().isBlank()) {
             throw new IllegalArgumentException("Product name is required");

@@ -45,6 +45,8 @@ public class AuditService {
             e.setTarget(target);
             e.setDetails(details != null && details.length() > 500 ? details.substring(0, 500) : details);
             e.setIp(clientIp());
+            String via = networkIp();
+            e.setVia(via == null || via.equals(e.getIp()) ? null : via);
             repo.save(e);
             if (!"INFO".equals(severity)) log.warn("[AUDIT {}] {} by {} from {}: {}", severity, action, e.getActor(), e.getIp(), details);
         } catch (Exception ex) {
@@ -57,6 +59,22 @@ public class AuditService {
         if (!(attrs instanceof ServletRequestAttributes sra)) return null;
         HttpServletRequest req = sra.getRequest();
         String fwd = req.getHeader("X-Forwarded-For"); // set by Render / Netlify proxies
-        return fwd != null && !fwd.isBlank() ? fwd.split(",")[0].trim() : req.getRemoteAddr();
+        String first = fwd == null ? "" : fwd.split(",", 2)[0].trim();
+        return isIp(first) ? first : req.getRemoteAddr();
+    }
+
+    private static boolean isIp(String s) { return s.matches("[0-9a-fA-F.:]{3,45}"); }
+
+    /**
+     * The last address in X-Forwarded-For, added by our own hosting. Earlier ones come from the caller and can be faked.
+     * Visitors who come through Netlify share a few of these, so limits on it must be generous.
+     */
+    public static String networkIp() {
+        var attrs = RequestContextHolder.getRequestAttributes();
+        if (!(attrs instanceof ServletRequestAttributes sra)) return null;
+        HttpServletRequest req = sra.getRequest();
+        String fwd = req.getHeader("X-Forwarded-For");
+        String last = fwd == null ? "" : fwd.substring(fwd.lastIndexOf(',') + 1).trim();
+        return isIp(last) ? last : req.getRemoteAddr();
     }
 }

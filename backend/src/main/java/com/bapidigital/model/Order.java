@@ -53,6 +53,8 @@ public class Order {
     private String invoiceNumber;
     private LocalDateTime invoiceDate;
     private boolean stockReserved;
+    /** The customer closed the account: personal details are hidden from staff until they are erased. */
+    private boolean restricted;
     /** Personal details removed by the retention job. */
     private boolean anonymised;
 

@@ -44,8 +44,22 @@ public class Customer {
     private LocalDateTime createdAt = LocalDateTime.now();
     private LocalDateTime lastLoginAt;
 
+    /** When staff told an unused account that it will be closed; cleared at the next sign-in. */
+    private LocalDateTime inactivityNoticeAt;
+
+    /** Who may use this customer's data rights if they die or cannot act (DPDP Act, section 14). */
+    private Nominee nominee;
+
     /** Set when the customer asks for account deletion; processed by an admin or the retention job. */
     private LocalDateTime deletionRequestedAt;
+
+    @Data
+    public static class Nominee {
+        private String name;
+        private String relation;
+        private String contact;    // email or phone
+        private LocalDateTime at = LocalDateTime.now();
+    }
 
     @Data
     public static class Address {
@@ -61,10 +75,11 @@ public class Customer {
 
     @Data
     public static class ConsentRecord {
-        private String type;           // TERMS, PRIVACY, MARKETING, COOKIES
-        private Integer policyVersion; // version accepted, if a policy
+        private String type;           // TERMS, PRIVACY, DATA (privacy notice), ADULT (18 or older), MARKETING, COOKIES
+        private Integer policyVersion; // version of the policy or privacy notice shown
         private boolean granted;
         private LocalDateTime at = LocalDateTime.now();
+        private String language;       // language the privacy notice was shown in
         private String ip;
     }
 }

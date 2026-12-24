@@ -20,6 +20,7 @@ public class CustomerService {
     private final PasswordEncoder encoder;
     private final JwtTokenProvider jwt;
     private final LoginAttemptService attempts;
+    private final String nobody;
     private final AuditService audit;
     private final LegalService legal;
 
@@ -30,6 +31,7 @@ public class CustomerService {
         this.encoder = encoder;
         this.jwt = jwt;
         this.attempts = attempts;
+        this.nobody = encoder.encode(java.util.UUID.randomUUID().toString());
         this.audit = audit;
     }
 
@@ -58,11 +60,13 @@ public class CustomerService {
         return p;
     }
 
-    /** Creates an account. The customer must accept the current Terms and Privacy Policy. */
+    /** Creates an account. Terms, consent to data use and being an adult are separate answers; marketing is optional. */
     public Map<String, Object> register(String name, String email, String phone, String password,
-                                        boolean acceptTerms, boolean marketingOptIn,
-                                        Integer termsVersion, Integer privacyVersion) {
-        if (!acceptTerms) throw new IllegalArgumentException("Please accept the Terms & Conditions and Privacy Policy");
+                                        boolean acceptTerms, boolean dataConsent, boolean adult, boolean marketingOptIn, String language) {
+        // DPDP Act section 9: a child's data needs a parent's verified consent, so accounts are for adults only
+        if (!adult) throw new IllegalArgumentException("Accounts are for people aged 18 or older. A parent can order with their own account.");
+        if (!dataConsent) throw new IllegalArgumentException("We need your consent to use your details for your account and orders");
+        if (!acceptTerms) throw new IllegalArgumentException("Please accept the Terms & Conditions");
         if (name == null || name.isBlank() || name.length() > 80) throw new IllegalArgumentException("Please enter your name");
         String e = cleanEmail(email);
         PasswordPolicy.check(password);
@@ -76,6 +80,8 @@ public class CustomerService {
         // Record the versions actually in force now, not what the browser claims
         c.getConsents().add(consent("TERMS", legal.currentVersion("TERMS"), true));
         c.getConsents().add(consent("PRIVACY", legal.currentVersion("PRIVACY"), true));
+        c.getConsents().add(noticeConsent(true, language));
+        c.getConsents().add(consent("ADULT", null, true));
         c.getConsents().add(consent("MARKETING", null, marketingOptIn));
         c.setLastLoginAt(LocalDateTime.now());
         c = repo.save(c);
@@ -88,12 +94,16 @@ public class CustomerService {
         String key = "customer:" + e;
         attempts.checkAllowed(key);
         Customer c = repo.findByEmail(e).orElse(null);
-        if (c == null || c.getPasswordHash() == null || !encoder.matches(password, c.getPasswordHash())) {
+        // An unknown email is checked against a dummy so that it takes just as long
+        boolean known = c != null && c.getPasswordHash() != null;
+        if (!encoder.matches(password, known ? c.getPasswordHash() : nobody) || !known) {
             attempts.failed(key, "CUSTOMER");
             throw ApiException.unauthorized("Invalid email or password");
         }
         if (!c.isActive()) throw ApiException.forbidden("This account has been suspended. Please contact support.");
         attempts.succeeded(key);
+        c.setInactivityNoticeAt(null);
+        audit.recordAs("INFO", e, "CUSTOMER_LOGIN", null);
         c.setLastLoginAt(LocalDateTime.now());
         return session(repo.save(c));
     }
@@ -102,6 +112,8 @@ public class CustomerService {
     public java.util.List<Map<String, Object>> pendingPolicies(String id) {
         Customer c = get(id);
         java.util.List<Map<String, Object>> out = new java.util.ArrayList<>();
+        if (!agreedToNotice(c) && !dataWithdrawn(c))
+            out.add(Map.of("type", "DATA", "version", LegalService.NOTICE_VERSION, "title", "Privacy notice"));
         for (String t : new String[]{"TERMS", "PRIVACY"}) {
             legal.current(t).filter(p -> p.isRequiresReconsent()).ifPresent(p -> {
                 boolean accepted = c.getConsents().stream().anyMatch(r -> t.equals(r.getType()) && r.isGranted()
@@ -110,6 +122,24 @@ public class CustomerService {
             });
         }
         return out;
+    }
+
+    private static java.util.Optional<Customer.ConsentRecord> latest(Customer c, String type) {
+        return c.getConsents().stream().filter(r -> type.equals(r.getType())).reduce((a, b) -> b);
+    }
+
+    /** True when the customer agreed to the privacy notice as it reads today. */
+    static boolean agreedToNotice(Customer c) {
+        return latest(c, "DATA").filter(r -> r.isGranted() && r.getPolicyVersion() != null
+                && r.getPolicyVersion() >= LegalService.NOTICE_VERSION).isPresent();
+    }
+
+    static boolean dataWithdrawn(Customer c) { return latest(c, "DATA").filter(r -> !r.isGranted()).isPresent(); }
+
+    static Customer.ConsentRecord noticeConsent(boolean granted, String language) {
+        Customer.ConsentRecord r = consent("DATA", LegalService.NOTICE_VERSION, granted);
+        r.setLanguage(language != null && language.matches("[a-z]{2,3}") ? language : "en");
+        return r;
     }
 
     static Customer.ConsentRecord consent(String type, Integer version, boolean granted) {
@@ -121,7 +151,7 @@ public class CustomerService {
         return r;
     }
 
-    /** Data correction: name, phone and saved addresses. Email changes go through support. */
+    /** Data correction: name, phone and saved addresses. */
     public Customer updateProfile(String id, String name, String phone, java.util.List<Customer.Address> addresses) {
         Customer c = get(id);
         if (name != null) {
@@ -150,7 +180,9 @@ public class CustomerService {
 
     public Map<String, Object> changePassword(String id, String oldPassword, String newPassword) {
         Customer c = get(id);
+        attempts.checkConfirm(id);
         if (oldPassword == null || !encoder.matches(oldPassword, c.getPasswordHash())) {
+            attempts.confirmFailed(id);
             audit.warn("CUSTOMER_PASSWORD_CHANGE_FAILED", id, "Wrong current password");
             throw new IllegalArgumentException("Current password is incorrect");
         }
@@ -161,6 +193,37 @@ public class CustomerService {
         return session(repo.save(c));
     }
 
+    /** Data correction: the sign-in email. The password is asked again because the email is how the account is reached. */
+    public Customer changeEmail(String id, String password, String email) {
+        Customer c = get(id);
+        attempts.checkConfirm(id);
+        if (password == null || !encoder.matches(password, c.getPasswordHash())) {
+            attempts.confirmFailed(id);
+            audit.warn("CUSTOMER_EMAIL_CHANGE_FAILED", id, "Wrong password");
+            throw new IllegalArgumentException("Password is incorrect");
+        }
+        String e = cleanEmail(email);
+        if (e.equals(c.getEmail())) return c;
+        if (repo.findByEmail(e).isPresent()) throw ApiException.conflict("Another account already uses this email");
+        c.setEmail(e);
+        audit.info("CUSTOMER_EMAIL_CHANGED", id, null);
+        return repo.save(c);
+    }
+
+    public Customer setNominee(String id, Customer.Nominee n) {
+        Customer c = get(id);
+        if (n == null || blank(n.getName())) c.setNominee(null);
+        else {
+            if (n.getName().length() > 80 || blank(n.getContact()) || n.getContact().length() > 120
+                    || (n.getRelation() != null && n.getRelation().length() > 60))
+                throw new IllegalArgumentException("Enter the person's name and their email or phone");
+            n.setAt(LocalDateTime.now());
+            c.setNominee(n);
+        }
+        audit.info(c.getNominee() == null ? "NOMINEE_REMOVED" : "NOMINEE_SAVED", id, null);
+        return repo.save(c);
+    }
+
     /** Signs the customer out on every device. */
     public void logoutEverywhere(String id) {
         Customer c = get(id);
@@ -168,13 +231,23 @@ public class CustomerService {
         repo.save(c);
     }
 
-    /** Consent management: grant or withdraw MARKETING or COOKIES consent; the history is kept. */
-    public Customer setConsent(String id, String type, boolean granted) {
-        if (!"MARKETING".equals(type) && !"COOKIES".equals(type)) {
-            throw new IllegalArgumentException("Only marketing and cookie consent can be changed here");
-        }
+    /**
+     * Consent management; the history is kept. Withdrawing DATA stops new orders and offers at once and starts
+     * closing the account (DPDP Act, sections 6(4) to 6(6) and 8(7)). Granting it again before then undoes that.
+     */
+    public Customer setConsent(String id, String type, boolean granted, String language) {
+        if (!java.util.Set.of("DATA", "MARKETING", "COOKIES").contains(type)) throw new IllegalArgumentException("Unknown consent");
         Customer c = get(id);
-        c.getConsents().add(consent(type, null, granted));
+        c.getConsents().add("DATA".equals(type) ? noticeConsent(granted, language) : consent(type, null, granted));
+        if ("DATA".equals(type)) {
+            c.setDeletionRequestedAt(granted ? null : LocalDateTime.now());
+            if (!granted && c.isMarketingOptIn()) {
+                c.setMarketingOptIn(false);
+                c.getConsents().add(consent("MARKETING", null, false));
+            }
+        }
+        if ("MARKETING".equals(type) && granted && dataWithdrawn(c))
+            throw new IllegalArgumentException("Agree to the use of your data first");
         if ("MARKETING".equals(type)) c.setMarketingOptIn(granted);
         audit.info("CONSENT_" + (granted ? "GRANTED" : "WITHDRAWN"), id, type);
         return repo.save(c);
