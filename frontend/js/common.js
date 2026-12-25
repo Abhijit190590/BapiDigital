@@ -68,7 +68,8 @@
     }
   }
 
-  function maxQty(item) { return item.stock == null ? 99 : Math.min(99, item.stock); }
+  const MAX_QTY = 20; // the server accepts at most 20 of one item per order
+  function maxQty(item) { return item.stock == null ? MAX_QTY : Math.min(MAX_QTY, item.stock); }
 
   function addToCart(product, qty = 1, { openBag: open = false } = {}) {
     if (product.stock === 0) { showToast('Sorry, this item is out of stock.', 'error'); return false; }
@@ -86,8 +87,8 @@
     const wanted = before + qty;
     line.qty = Math.min(wanted, maxQty(line));
     if (!writeCart(cart)) return false;
-    if (line.qty === before) { showToast(`You already have all ${line.qty} available in your cart.`, 'warning'); return false; }
-    if (line.qty < wanted) showToast(`Only ${line.qty} available — added ${line.qty - before} to cart.`, 'warning');
+    if (line.qty === before) { showToast(line.qty >= MAX_QTY ? `You can order up to ${MAX_QTY} of one item.` : `You already have all ${line.qty} available in your cart.`, 'warning'); return false; }
+    if (line.qty < wanted) showToast(`${line.qty >= MAX_QTY ? `You can order up to ${MAX_QTY} of one item` : `Only ${line.qty} available`} — added ${line.qty - before} to cart.`, 'warning');
     else if (!open) showToast(`Added ${product.name} to cart`);
     if (open) openBag();
     return true;
@@ -105,6 +106,27 @@
   function clearCart() { writeCart([]); }
   function cartCount(cart = readCart()) { return cart.reduce((n, i) => n + i.qty, 0); }
   function cartTotal(cart = readCart()) { return cart.reduce((s, i) => s + i.price * i.qty, 0); }
+
+  /** Prices and stock may have changed since items were added. Updates the cart and says if anything changed. */
+  async function refreshCart() {
+    const cart = readCart();
+    let changed = false;
+    await Promise.all(cart.map(async item => {
+      try {
+        const p = await API.getProduct(item.id);
+        const price = effectivePrice(p);
+        const stock = Number.isInteger(p.stock) ? p.stock : null;
+        if (price !== item.price || stock !== item.stock || item.qty > MAX_QTY) { item.price = price; item.stock = stock; changed = true; }
+      } catch (e) {
+        if (e.status === 404) { item.removed = true; changed = true; }
+      }
+    }));
+    if (!changed) return false;
+    const kept = cart.filter(i => !i.removed && i.stock !== 0).map(i => ({ ...i, qty: Math.min(i.qty, maxQty(i)) }));
+    if (kept.length < cart.length) showToast('Some items are no longer available and were removed.', 'warning');
+    writeCart(kept);
+    return true;
+  }
 
   // --- Wishlist ---
   function readWishlist() { return readJson(WISH_KEY).filter(x => typeof x === 'string'); }
@@ -261,13 +283,15 @@
     return cachedWhatsApp;
   }
 
-  async function openWhatsApp(message) {
+  /** `win` is a window the caller already opened (null when the browser blocked it). */
+  async function openWhatsApp(message, win) {
+    const given = win !== undefined;
     // Open the window synchronously (inside the click) so pop-up blockers allow it
-    const win = window.open('', '_blank');
+    if (!given) win = window.open('', '_blank');
     try {
       const number = await getShopWhatsApp();
       const url = `https://wa.me/${number}?text=${encodeURIComponent(message)}`;
-      if (win) win.location.href = url; else window.location.href = url;
+      if (win) win.location.href = url; else if (!given) window.location.href = url;
       return true;
     } catch (err) {
       if (win) win.close();
@@ -393,7 +417,7 @@
   window.Shop = {
     renderProductGrid, productCardHtml, priceHtml, onSale, effectivePrice, stockState,
     getWhatsAppNumber: getShopWhatsApp, openWhatsApp,
-    addToCart, openBag, registerProduct: (p) => productRegistry.set(p.id, p), setCartQty, removeFromCart, clearCart, readCart, cartCount, cartTotal,
+    addToCart, refreshCart, MAX_QTY, openBag, registerProduct: (p) => productRegistry.set(p.id, p), setCartQty, removeFromCart, clearCart, readCart, cartCount, cartTotal,
     readWishlist, toggleWishlist, updateBadges, getBusiness,
   };
 

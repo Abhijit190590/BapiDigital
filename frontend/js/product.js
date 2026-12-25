@@ -54,7 +54,7 @@
       $('addToCartBtn').textContent = 'Out of stock';
       $('qtyInput').disabled = true;
     }
-    $('qtyInput').max = p.stock == null ? 99 : Math.max(1, Math.min(99, p.stock));
+    $('qtyInput').max = p.stock == null ? Shop.MAX_QTY : Math.max(1, Math.min(Shop.MAX_QTY, p.stock));
 
     images = p.images && p.images.length ? p.images : [getPlaceholderImage()];
     showImage(0);
@@ -79,7 +79,7 @@
   function applySeo(p) {
     const desc = (p.description || `${p.name} from Bapi Digital`).slice(0, 160);
     const url = location.href;
-    const img = p.images && /^https?:/.test(p.images[0] || '') ? p.images[0] : null;
+    const img = p.images && /^(https?:|\/api\/)/.test(p.images[0] || '') ? new URL(p.images[0], location.origin).href : null;
     setMeta('name', 'description', desc);
     setMeta('property', 'og:title', p.name);
     setMeta('property', 'og:description', desc);
@@ -118,7 +118,7 @@
 
   function qty() {
     const input = $('qtyInput');
-    const max = parseInt(input.max, 10) || 99;
+    const max = parseInt(input.max, 10) || Shop.MAX_QTY;
     const v = Math.max(1, Math.min(max, parseInt(input.value, 10) || 1));
     input.value = v;
     return v;

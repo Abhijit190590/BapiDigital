@@ -101,6 +101,7 @@ public class StaffService {
     public AdminUser create(String username, String name, String role, String password) {
         checkUsername(username);
         checkRole(role);
+        ProductService.tooLong(name, 80, "Name");
         PasswordPolicy.checkStaff(password);
         if (repo.findByUsername(username).isPresent()) throw ApiException.conflict("That username is taken");
         AdminUser u = new AdminUser();
@@ -109,7 +110,8 @@ public class StaffService {
         u.setRole(role);
         u.setPassword(encoder.encode(password));
         u.setTokenVersion(firstTokenVersion());
-        u = repo.save(u);
+        try { u = repo.save(u); }
+        catch (org.springframework.dao.DuplicateKeyException e) { throw ApiException.conflict("That username is taken"); }
         audit.info("STAFF_CREATED", u.getId(), username + " as " + role);
         return u;
     }

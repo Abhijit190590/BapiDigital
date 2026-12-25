@@ -21,7 +21,7 @@ public class SitemapController {
 
     private static final List<String> STATIC_PAGES = List.of(
             "", "products.html", "about.html", "gallery.html", "feedback.html",
-            "privacy.html", "terms.html", "shipping.html");
+            "privacy.html", "privacy-notice.html", "terms.html", "shipping.html", "grievance.html");
 
     private final ProductRepository productRepository;
     private final String siteUrl;
@@ -39,7 +39,7 @@ public class SitemapController {
         for (String page : STATIC_PAGES) {
             url(xml, siteUrl + page, null);
         }
-        for (Product p : productRepository.findAll()) {
+        for (Product p : productRepository.findVisibleWithoutImages()) {
             String lastmod = p.getUpdatedAt() != null ? p.getUpdatedAt().toLocalDate().toString() : null;
             url(xml, siteUrl + "product.html?id=" + URLEncoder.encode(p.getId(), StandardCharsets.UTF_8), lastmod);
         }

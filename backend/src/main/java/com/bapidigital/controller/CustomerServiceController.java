@@ -41,7 +41,7 @@ public class CustomerServiceController {
 
     /** Staff usernames are half of a staff login, so customers do not get them. */
     private static ReturnRequest forCustomer(ReturnRequest r) {
-        OrderController.hideStaff(r.getHistory());
+        com.bapidigital.service.OrderService.hideStaff(r.getHistory());
         return r;
     }
 

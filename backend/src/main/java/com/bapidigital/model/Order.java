@@ -12,6 +12,9 @@ import java.util.List;
 /** A customer order. Prices are copied from the catalogue when the order is placed. */
 @Data
 @Document(collection = "orders")
+@org.springframework.data.mongodb.core.index.CompoundIndex(name = "customer_request", def = "{'customerId': 1, 'requestId': 1}", unique = true,
+        partialFilter = "{'requestId': {'$type': 'string'}}")
+@org.springframework.data.mongodb.core.index.CompoundIndex(name = "status_created", def = "{'status': 1, 'createdAt': -1}")
 public class Order {
 
     @Id
@@ -35,11 +38,15 @@ public class Order {
 
     /** ONLINE (Razorpay), COD (cash on delivery / pay at store) or WHATSAPP. */
     private String paymentMethod;
-    /** PENDING, PAID, FAILED, REFUNDED, PARTIALLY_REFUNDED */
+    /** PENDING, PAID, FAILED, REFUND_PENDING (not finished, or it failed and staff must retry), REFUNDED, PARTIALLY_REFUNDED */
     private String paymentStatus = "PENDING";
+    @Indexed
     private String razorpayOrderId;
+    @Indexed
     private String razorpayPaymentId;
+    /** Money really sent back so far. Refunds still under way are only in the list below. */
     private double refundedAmount;
+    private List<Refund> refunds = new ArrayList<>();
 
     /** See OrderService.STATUSES. */
     @Indexed
@@ -55,6 +62,11 @@ public class Order {
     private boolean stockReserved;
     /** The customer closed the account: personal details are hidden from staff until they are erased. */
     private boolean restricted;
+    /** Sent by the checkout page, so the same checkout sent twice gives one order. */
+    private String requestId;
+    /** Goes up with every change, so two people changing one order cannot overwrite each other. See OrderStore. */
+    @com.fasterxml.jackson.annotation.JsonIgnore
+    private long rev;
     /** Personal details removed by the retention job. */
     private boolean anonymised;
 
@@ -67,9 +79,25 @@ public class Order {
         private String productId;
         private String name;
         private String image;
+        private String hsnCode;   // for the invoice
         private double unitPrice;
         private int quantity;
         private double lineTotal;
+        /** Units in a return request that was not rejected. */
+        private int returning;
+    }
+
+    /** One refund. The key makes a repeated request to Razorpay count once. */
+    @Data
+    public static class Refund {
+        @com.fasterxml.jackson.annotation.JsonIgnore
+        private String key;
+        private double amount;
+        private String reason;
+        /** PENDING, DONE or FAILED */
+        private String status = "PENDING";
+        private String gatewayId;
+        private LocalDateTime at = LocalDateTime.now();
     }
 
     @Data

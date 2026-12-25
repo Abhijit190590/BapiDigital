@@ -25,7 +25,7 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(IllegalArgumentException.class)
     public ResponseEntity<Map<String, String>> badRequest(IllegalArgumentException e) {
-        return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+        return ResponseEntity.badRequest().body(Map.of("error", message(e)));
     }
 
     @ExceptionHandler(HttpMessageNotReadableException.class)
@@ -35,7 +35,7 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(ApiException.class)
     public ResponseEntity<Map<String, String>> api(ApiException e) {
-        return ResponseEntity.status(e.getStatus()).body(Map.of("error", e.getMessage()));
+        return ResponseEntity.status(e.getStatus()).body(Map.of("error", message(e)));
     }
 
     @ExceptionHandler(org.springframework.security.access.AccessDeniedException.class)
@@ -46,6 +46,37 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(NoSuchElementException.class)
     public ResponseEntity<Map<String, String>> notFound(NoSuchElementException e) {
-        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("error", e.getMessage()));
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("error", message(e)));
+    }
+
+    private static String message(Exception e) { return e.getMessage() == null ? "Something is missing or not valid" : e.getMessage(); }
+
+    @ExceptionHandler(org.springframework.dao.DuplicateKeyException.class)
+    public ResponseEntity<Map<String, String>> duplicate(org.springframework.dao.DuplicateKeyException e) {
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("error", "This already exists"));
+    }
+
+    @ExceptionHandler(org.springframework.beans.TypeMismatchException.class)
+    public ResponseEntity<Map<String, String>> wrongType(org.springframework.beans.TypeMismatchException e) {
+        return ResponseEntity.badRequest().body(Map.of("error", "The address contains a value that is not valid"));
+    }
+
+    /**
+     * Everything else. Without this, a crash or an unknown address was answered with 401 "Please log in",
+     * which signed people out of the store and the admin.
+     */
+    @ExceptionHandler(Exception.class)
+    public ResponseEntity<Map<String, String>> other(Exception e, jakarta.servlet.http.HttpServletRequest req) {
+        if (e instanceof org.springframework.web.ErrorResponse r) {
+            String text = switch (r.getStatusCode().value()) {
+                case 404 -> "Not found";
+                case 405 -> "This address does not support that action";
+                case 415 -> "Send the data as JSON";
+                default -> "Invalid request";
+            };
+            return ResponseEntity.status(r.getStatusCode()).body(Map.of("error", text));
+        }
+        logger.error("{} {} failed", req.getMethod(), req.getRequestURI(), e);
+        return ResponseEntity.internalServerError().body(Map.of("error", "Something went wrong on our side. Please try again."));
     }
 }

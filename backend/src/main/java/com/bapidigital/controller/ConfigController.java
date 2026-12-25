@@ -22,6 +22,11 @@ public class ConfigController {
         return ResponseEntity.ok(Map.of("whatsappNumber", number == null ? "" : number));
     }
 
+    @GetMapping("/logo")
+    public ResponseEntity<byte[]> logo(@RequestParam(required = false) String v) {
+        return configService.logo(v);
+    }
+
     @GetMapping("/settings")
     public ResponseEntity<?> getSettings() {
         return ResponseEntity.ok(configService.getSiteSettings());

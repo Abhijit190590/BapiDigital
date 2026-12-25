@@ -1,5 +1,6 @@
 package com.bapidigital.controller;
 
+import com.bapidigital.config.ApiException;
 import com.bapidigital.model.*;
 import com.bapidigital.repository.AuditLogRepository;
 import com.bapidigital.repository.CustomerRepository;
@@ -59,8 +60,20 @@ public class AdminOpsController {
     }
 
     @PutMapping("/orders/{number}/status")
-    public Order status(@PathVariable String number, @RequestBody Map<String, String> b, Principal p) {
+    public Order status(@PathVariable String number, @RequestBody Map<String, String> b, org.springframework.security.core.Authentication p) {
+        // Cancelling a paid order sends money back, so support staff ask a manager
+        if ("CANCELLED".equals(b.get("status")) && orders.get(number).getRazorpayPaymentId() != null
+                && p.getAuthorities().stream().anyMatch(a -> "ROLE_SUPPORT".equals(a.getAuthority())))
+            throw ApiException.forbidden("This order is paid. Ask a manager or the owner to cancel it.");
         return orders.updateStatus(number, b.get("status"), b.get("note"), b.get("courier"), b.get("trackingNumber"), p.getName());
+    }
+
+    /** Tries a refund again that Razorpay refused or did not answer. */
+    @PostMapping("/orders/{number}/retry-refund")
+    @PreAuthorize("hasAnyRole('OWNER','MANAGER')")
+    public Order retryRefund(@PathVariable String number) {
+        audit.warn("REFUND_RETRIED", number, null);
+        return PrivacyService.hideClosed(orders.retryRefunds(number));
     }
 
     // ---------- Returns ----------
@@ -71,7 +84,8 @@ public class AdminOpsController {
     @PreAuthorize("hasAnyRole('OWNER','MANAGER')")
     public ReturnRequest updateReturn(@PathVariable String number, @RequestBody Map<String, Object> b, Principal p) {
         Object amt = b.get("refundAmount");
-        return returns.update(number, (String) b.get("status"), (String) b.get("note"),
+        if (amt != null && !(amt instanceof Number)) throw new IllegalArgumentException("The refund amount must be a number");
+        return returns.update(number, ApiException.text(b, "status"), ApiException.text(b, "note"),
                 amt instanceof Number n ? n.doubleValue() : null, p.getName());
     }
 
@@ -91,8 +105,7 @@ public class AdminOpsController {
 
     @GetMapping("/complaints/{ticket}/contact")
     public Map<String, Object> complaintContact(@PathVariable String ticket) {
-        Complaint c = complaints.all().stream().filter(x -> x.getTicket().equals(ticket)).findFirst()
-                .orElseThrow(() -> new NoSuchElementException("Complaint not found"));
+        Complaint c = complaints.byTicket(ticket);
         if (c.isRestricted()) throw new IllegalArgumentException("This customer closed the account");
         audit.info("COMPLAINT_CONTACT_VIEWED", ticket, null);
         return contact(c.getEmail(), c.getPhone());
@@ -106,8 +119,8 @@ public class AdminOpsController {
 
     @PutMapping("/complaints/{ticket}")
     public Complaint respond(@PathVariable String ticket, @RequestBody Map<String, Object> b, Principal p) {
-        return masked(complaints.respond(ticket, (String) b.get("status"), (String) b.get("message"),
-                Boolean.TRUE.equals(b.get("internal")), (String) b.get("assignedTo"), p.getName()));
+        return masked(complaints.respond(ticket, ApiException.text(b, "status"), ApiException.text(b, "message"),
+                Boolean.TRUE.equals(b.get("internal")), ApiException.text(b, "assignedTo"), p.getName()));
     }
 
     // ---------- Customers ----------
@@ -122,7 +135,7 @@ public class AdminOpsController {
             m.put("id", c.getId()); m.put("name", c.getName()); m.put("email", PrivacyService.maskEmail(c.getEmail())); m.put("phone", PrivacyService.maskPhone(c.getPhone()));
             m.put("active", c.isActive()); m.put("createdAt", c.getCreatedAt()); m.put("lastLoginAt", c.getLastLoginAt());
             m.put("marketingOptIn", c.isMarketingOptIn()); m.put("deletionRequestedAt", c.getDeletionRequestedAt());
-            m.put("orders", orderRepo.findByCustomerIdOrderByCreatedAtDesc(c.getId()).size());
+            m.put("orders", orderRepo.countByCustomerId(c.getId()));
             out.add(m);
         }
         out.sort(Comparator.comparing(m -> String.valueOf(m.get("createdAt")), Comparator.reverseOrder()));
@@ -150,7 +163,7 @@ public class AdminOpsController {
         c.setActive(Boolean.TRUE.equals(b.get("active")));
         c.setTokenVersion(c.getTokenVersion() + 1);
         customerRepo.save(c);
-        audit.warn(c.isActive() ? "CUSTOMER_UNBLOCKED" : "CUSTOMER_BLOCKED", id, (String) b.get("reason"));
+        audit.warn(c.isActive() ? "CUSTOMER_UNBLOCKED" : "CUSTOMER_BLOCKED", id, ApiException.text(b, "reason"));
         return Map.of("id", id, "active", c.isActive());
     }
 
@@ -172,7 +185,7 @@ public class AdminOpsController {
     @PutMapping("/staff/{id}")
     public AdminUser updateStaff(@PathVariable String id, @RequestBody Map<String, Object> b, Principal p) {
         Object active = b.get("active");
-        return staff.update(id, (String) b.get("role"), active instanceof Boolean x ? x : null, (String) b.get("password"), p.getName());
+        return staff.update(id, ApiException.text(b, "role"), active instanceof Boolean x ? x : null, ApiException.text(b, "password"), p.getName());
     }
 
     @DeleteMapping("/staff/{id}")

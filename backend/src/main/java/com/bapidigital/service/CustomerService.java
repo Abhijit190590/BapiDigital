@@ -5,6 +5,7 @@ import com.bapidigital.model.Customer;
 import com.bapidigital.repository.CustomerRepository;
 import com.bapidigital.security.JwtTokenProvider;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
@@ -84,7 +85,8 @@ public class CustomerService {
         c.getConsents().add(consent("ADULT", null, true));
         c.getConsents().add(consent("MARKETING", null, marketingOptIn));
         c.setLastLoginAt(LocalDateTime.now());
-        c = repo.save(c);
+        try { c = repo.save(c); } // the same email twice in one moment: the database accepts one
+        catch (DuplicateKeyException x) { throw ApiException.conflict("An account with this email already exists. Please log in."); }
         audit.recordAs("INFO", e, "CUSTOMER_REGISTERED", null);
         return session(c);
     }
@@ -173,6 +175,12 @@ public class CustomerService {
                 || a.getPincode() == null || !a.getPincode().matches("\\d{6}")) {
             throw new IllegalArgumentException("Address needs name, address line, city, state and a 6-digit PIN code");
         }
+        ProductService.tooLong(a.getLabel(), 40, "Address label");
+        ProductService.tooLong(a.getName(), 80, "Name");
+        ProductService.tooLong(a.getLine1(), 200, "Address line");
+        ProductService.tooLong(a.getLine2(), 200, "Address line 2");
+        ProductService.tooLong(a.getCity(), 80, "City");
+        ProductService.tooLong(a.getState(), 80, "State");
         if (a.getPhone() != null && !a.getPhone().isBlank()) a.setPhone(cleanPhone(a.getPhone()));
     }
 
@@ -206,8 +214,10 @@ public class CustomerService {
         if (e.equals(c.getEmail())) return c;
         if (repo.findByEmail(e).isPresent()) throw ApiException.conflict("Another account already uses this email");
         c.setEmail(e);
+        try { c = repo.save(c); }
+        catch (DuplicateKeyException x) { throw ApiException.conflict("Another account already uses this email"); }
         audit.info("CUSTOMER_EMAIL_CHANGED", id, null);
-        return repo.save(c);
+        return c;
     }
 
     public Customer setNominee(String id, Customer.Nominee n) {
@@ -238,6 +248,9 @@ public class CustomerService {
     public Customer setConsent(String id, String type, boolean granted, String language) {
         if (!java.util.Set.of("DATA", "MARKETING", "COOKIES").contains(type)) throw new IllegalArgumentException("Unknown consent");
         Customer c = get(id);
+        // The same answer again adds nothing to the record
+        boolean again = latest(c, type).filter(r -> r.isGranted() == granted).isPresent();
+        if (again && (!"DATA".equals(type) || !granted || agreedToNotice(c) && c.getDeletionRequestedAt() == null)) return c;
         c.getConsents().add("DATA".equals(type) ? noticeConsent(granted, language) : consent(type, null, granted));
         if ("DATA".equals(type)) {
             c.setDeletionRequestedAt(granted ? null : LocalDateTime.now());
@@ -257,6 +270,9 @@ public class CustomerService {
     public Customer acceptPolicy(String id, String type, int version) {
         if (!"TERMS".equals(type) && !"PRIVACY".equals(type)) throw new IllegalArgumentException("Unknown policy");
         Customer c = get(id);
+        if (!Integer.valueOf(version).equals(legal.currentVersion(type)))
+            throw new IllegalArgumentException("This is not the current version of the policy. Reload the page to read it.");
+        if (latest(c, type).filter(r -> r.isGranted() && Integer.valueOf(version).equals(r.getPolicyVersion())).isPresent()) return c;
         c.getConsents().add(consent(type, version, true));
         audit.info("POLICY_ACCEPTED", id, type + " v" + version);
         return repo.save(c);

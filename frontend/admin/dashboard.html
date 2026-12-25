@@ -93,8 +93,8 @@
               </div>
               <div class="card">
                 <h2>Photos</h2>
-                <button type="button" class="image-upload-area" onclick="document.getElementById('imageInput').click()"><span data-icon="upload"></span>Choose photos<small>Up to 5, each 4 MB or less. The first one is the main photo.</small></button>
-                <input type="file" id="imageInput" accept="image/*" multiple hidden onchange="handleImageUpload(event)">
+                <button type="button" class="image-upload-area" onclick="document.getElementById('imageInput').click()"><span data-icon="upload"></span>Choose photos<small>Up to 5. They are made smaller for the web. The first one is the main photo.</small></button>
+                <input type="file" id="imageInput" aria-label="Choose product photos" accept="image/*" multiple hidden onchange="handleImageUpload(event)">
                 <div class="image-previews" id="imagePreviews"></div>
               </div>
               <div class="card">
@@ -154,7 +154,7 @@
           <div class="filters">
             <input type="text" id="galleryCaption" class="form-control caption-input" placeholder="Caption for the next photo" aria-label="Caption for the next photo">
             <button class="btn btn-primary" type="button" onclick="document.getElementById('galleryFileInput').click()"><span data-icon="upload"></span>Upload photo</button>
-            <input type="file" id="galleryFileInput" accept="image/*" hidden onchange="uploadGalleryImage(event)">
+            <input type="file" id="galleryFileInput" aria-label="Choose a gallery photo" accept="image/*" hidden onchange="uploadGalleryImage(event)">
           </div>
           <div class="print-grid" id="adminGalleryGrid"></div>
         </section>
@@ -195,7 +195,7 @@
                 <div class="logo-row">
                   <div id="logoPreview" class="logo-preview"><img src="../Logo.jpeg" alt="Current logo"></div>
                   <div><button class="btn btn-outline btn-sm" type="button" onclick="document.getElementById('logoInput').click()">Change logo</button><small>A square PNG or JPG works best.</small></div>
-                  <input type="file" id="logoInput" accept="image/*" hidden onchange="handleLogoUpload(event)">
+                  <input type="file" id="logoInput" aria-label="Choose a logo" accept="image/*" hidden onchange="handleLogoUpload(event)">
                 </div>
               </div>
               <div class="card">

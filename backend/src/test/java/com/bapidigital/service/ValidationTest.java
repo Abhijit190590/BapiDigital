@@ -5,6 +5,8 @@ import com.bapidigital.model.Product;
 import com.bapidigital.repository.AdminConfigRepository;
 import com.bapidigital.repository.ProductRepository;
 import org.junit.jupiter.api.Test;
+import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.data.mongodb.core.query.Update;
 
 import java.util.List;
 import java.util.Map;
@@ -13,6 +15,7 @@ import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
 class ValidationTest {
@@ -40,8 +43,11 @@ class ValidationTest {
     @Test
     void productValidationAndSearchQuoting() {
         ProductRepository repo = mock(ProductRepository.class);
-        ProductService service = new ProductService(repo);
+        ProductService service = new ProductService(repo, mock(MongoTemplate.class));
 
+        assertThrows(IllegalArgumentException.class, () -> service.createProduct(product("Shirt", 1e300)));
+        assertThrows(IllegalArgumentException.class, () -> service.createProduct(product("Shirt", 99.999)));
+        assertThrows(IllegalArgumentException.class, () -> service.createProduct(product("x".repeat(201), 10)));
         assertThrows(IllegalArgumentException.class, () -> service.createProduct(product("", 10)));
         assertThrows(IllegalArgumentException.class, () -> service.createProduct(product("Shirt", 0)));
 
@@ -56,14 +62,18 @@ class ValidationTest {
     @Test
     void updateCanClearImages() {
         ProductRepository repo = mock(ProductRepository.class);
-        ProductService service = new ProductService(repo);
-        Product existing = product("Shirt", 100);
-        when(repo.findById("1")).thenReturn(Optional.of(existing));
-        when(repo.save(any())).thenAnswer(inv -> inv.getArgument(0));
+        MongoTemplate mongo = mock(MongoTemplate.class);
+        ProductService service = new ProductService(repo, mongo);
+        when(repo.findById("1")).thenReturn(Optional.of(product("Shirt", 100)));
+        when(mongo.updateFirst(any(), any(Update.class), eq(Product.class))).thenReturn(com.mongodb.client.result.UpdateResult.acknowledged(1, 1L, null));
+        when(mongo.findAndModify(any(), any(Update.class), any(), eq(Product.class))).thenReturn(new Product());
 
         Product update = product("Shirt", 120);
         update.setImages(List.of());
-        assertTrue(service.updateProduct("1", update).getImages().isEmpty());
+        service.updateProduct("1", update);
+        var sent = org.mockito.ArgumentCaptor.forClass(Update.class);
+        verify(mongo).findAndModify(any(), sent.capture(), any(), eq(Product.class));
+        assertEquals(List.of(), ((org.bson.Document) sent.getValue().getUpdateObject().get("$set")).get("images"));
     }
 
     @Test

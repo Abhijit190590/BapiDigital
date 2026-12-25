@@ -13,6 +13,13 @@ public class ApiException extends RuntimeException {
 
     public HttpStatus getStatus() { return status; }
 
+    /** A text value from a JSON object; numbers, lists and objects are refused instead of failing later. */
+    public static String text(java.util.Map<String, Object> body, String key) {
+        Object v = body.get(key);
+        if (v == null || v instanceof String) return (String) v;
+        throw new IllegalArgumentException(key + " must be text");
+    }
+
     public static ApiException unauthorized(String m) { return new ApiException(HttpStatus.UNAUTHORIZED, m); }
     public static ApiException forbidden(String m) { return new ApiException(HttpStatus.FORBIDDEN, m); }
     public static ApiException conflict(String m) { return new ApiException(HttpStatus.CONFLICT, m); }

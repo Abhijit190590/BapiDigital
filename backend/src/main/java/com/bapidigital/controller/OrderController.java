@@ -12,7 +12,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/** Customer orders and payments. Staff order management is in AdminOrderController. */
+/** Customer orders and payments. Staff order management is in AdminOpsController. */
 @RestController
 public class OrderController {
 
@@ -73,12 +73,8 @@ public class OrderController {
 
     /** Staff usernames are half of a staff login, so customers do not get them. The change is only in the reply. */
     private static Order forCustomer(Order o) {
-        hideStaff(o.getHistory());
+        OrderService.hideStaff(o.getHistory());
         return o;
-    }
-
-    static void hideStaff(List<Order.StatusEvent> history) {
-        history.forEach(h -> { if (h.getBy() != null && !java.util.Set.of("customer", "system").contains(h.getBy())) h.setBy("store"); });
     }
 
     @PostMapping("/api/payments/webhook")

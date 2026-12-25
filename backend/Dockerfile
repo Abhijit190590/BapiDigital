@@ -10,4 +10,8 @@ FROM eclipse-temurin:21-jre-jammy
 WORKDIR /app
 COPY --from=build /app/target/*.jar app.jar
 EXPOSE 8080
-ENTRYPOINT ["java", "-jar", "app.jar"]
+# Not root, so a break-in could not change the system
+RUN useradd --system --no-create-home app
+USER app
+# Java would use only a quarter of the memory. If memory still runs out, stop, so that the host starts a fresh copy.
+ENTRYPOINT ["java", "-XX:MaxRAMPercentage=60", "-XX:+ExitOnOutOfMemoryError", "-jar", "app.jar"]

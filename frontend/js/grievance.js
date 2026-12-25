@@ -31,6 +31,7 @@
     return `<div class="ticket-card">
       <div class="ticket-head"><strong>${escapeHtml(c.ticket)}</strong><span class="status-pill s-${escapeHtml(c.status)}">${STATUS[c.status] || escapeHtml(c.status)}</span></div>
       <p><strong>${escapeHtml(c.subject)}</strong></p>
+      ${c.message ? `<p>${escapeHtml(c.message).replace(/\n/g, '<br>')}</p>` : ''}
       <p class="muted">Filed ${fmt(c.createdAt)} · Acknowledged ${fmt(c.acknowledgedAt)} · Resolve by ${fmt(c.resolveBy)}</p>
       ${replies ? `<h3>Replies from us</h3><ul class="reply-list">${replies}</ul>` : '<p class="muted">No reply yet.</p>'}
     </div>`;
@@ -51,7 +52,13 @@
         e.target.hidden = true;
         $('complaintDone').hidden = false;
         $('complaintDone').innerHTML = `<strong>Complaint received.</strong> Your ticket number is <strong>${escapeHtml(c.ticket)}</strong>.
-          Please keep it to track progress. We will acknowledge it by ${fmt(c.acknowledgeBy)}.`;
+          Please keep it to track progress. We will acknowledge it by ${fmt(c.acknowledgeBy)}.
+          <h3>Your copy of the complaint, as we recorded it</h3>
+          <dl class="complaint-copy">${[['Name', c.name], ['Email', c.email], ['Phone', c.phone], ['Order', c.orderNumber],
+            ['About', $('cCategory').selectedOptions[0]?.textContent], ['Subject', c.subject], ['Message', c.message], ['Received', fmt(c.createdAt)], ['Resolve by', fmt(c.resolveBy)]]
+            .filter(x => x[1]).map(([k, v]) => `<div><dt>${k}</dt><dd>${escapeHtml(v).replace(/\n/g, '<br>')}</dd></div>`).join('')}</dl>
+          <button type="button" class="btn btn-outline" id="printCopy">Print or save this copy</button>`;
+        $('printCopy').addEventListener('click', () => window.print());
         $('tTicket').value = c.ticket;
         $('tEmail').value = c.email;
       } catch (err) {

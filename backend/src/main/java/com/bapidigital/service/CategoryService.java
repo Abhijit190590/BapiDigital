@@ -8,8 +8,10 @@ import java.util.List;
 @Service
 public class CategoryService {
     private final CategoryRepository categoryRepository;
+    private final com.bapidigital.repository.ProductRepository products;
 
-    public CategoryService(CategoryRepository categoryRepository) {
+    public CategoryService(CategoryRepository categoryRepository, com.bapidigital.repository.ProductRepository products) {
+        this.products = products;
         this.categoryRepository = categoryRepository;
     }
 
@@ -22,6 +24,8 @@ public class CategoryService {
             throw new IllegalArgumentException("Category name is required");
         }
         category.setName(category.getName().trim());
+        ProductService.tooLong(category.getName(), 60, "Category name");
+        ProductService.tooLong(category.getIcon(), 40, "Icon");
         if (categoryRepository.findByNameIgnoreCase(category.getName()).isPresent()) {
             throw new IllegalArgumentException("A category with this name already exists");
         }
@@ -30,6 +34,9 @@ public class CategoryService {
     }
 
     public void deleteCategory(String id) {
+        Category c = categoryRepository.findById(id).orElseThrow(() -> new java.util.NoSuchElementException("Category not found"));
+        long used = products.countByCategoryIgnoreCase(c.getName());
+        if (used > 0) throw com.bapidigital.config.ApiException.conflict(used + (used == 1 ? " product is" : " products are") + " still in this category. Move or delete them first.");
         categoryRepository.deleteById(id);
     }
 }

@@ -73,18 +73,22 @@ public class ComplaintService {
     }
 
     /** What a customer may see: no internal notes, and no staff usernames (they are half of a staff login). Never saved. */
-    private static Complaint forPublic(Complaint c) {
+    static Complaint forPublic(Complaint c) {
         c.getReplies().removeIf(Complaint.Reply::isInternal);
         c.getReplies().forEach(r -> r.setBy("Bapi Digital"));
         c.setAssignedTo(null);
         return c;
     }
 
+    public Complaint byTicket(String ticket) {
+        return repo.findByTicket(ticket).orElseThrow(() -> new NoSuchElementException("Complaint not found"));
+    }
+
     public List<Complaint> all() { return repo.findAllByOrderByCreatedAtDesc(); }
 
     /** Staff reply / status change / assignment. A public reply to an OPEN complaint acknowledges it. */
     public Complaint respond(String ticket, String status, String message, boolean internal, String assignTo, String by) {
-        Complaint c = repo.findByTicket(ticket).orElseThrow(() -> new NoSuchElementException("Complaint not found"));
+        Complaint c = byTicket(ticket);
         if (message != null && !message.isBlank()) {
             Complaint.Reply r = new Complaint.Reply();
             r.setBy(by);
@@ -93,7 +97,7 @@ public class ComplaintService {
             c.getReplies().add(r);
             if (!internal && "OPEN".equals(c.getStatus())) status = status == null || "OPEN".equals(status) ? "ACKNOWLEDGED" : status;
         }
-        if (assignTo != null) c.setAssignedTo(assignTo.isBlank() ? null : assignTo);
+        if (assignTo != null) c.setAssignedTo(assignTo.isBlank() ? null : limit(assignTo, 80));
         if (status != null && !status.equals(c.getStatus())) {
             if (!STATUSES.contains(status)) throw new IllegalArgumentException("Unknown status");
             if ("RESOLVED".equals(status) && c.getReplies().stream().noneMatch(r -> !r.isInternal()))

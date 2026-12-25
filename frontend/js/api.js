@@ -91,6 +91,10 @@ const API = (() => {
   const S = (url, method = 'GET', body) => request(url, {
     method, body: body === undefined ? undefined : JSON.stringify(body) });
 
+  // Photos have their own address on the server. When the store runs apart from the server (local use), it needs the full one.
+  const absolute = (u) => typeof u === 'string' && u.startsWith('/api/') && BASE_URL !== '/api' ? BASE_URL + u.slice(4) : u;
+  const withPhotos = (p) => { if (p && p.images) p.images = p.images.map(absolute); return p; };
+
   // Auth
   async function login(username, password) {
     const data = await request('/auth/login', {
@@ -114,15 +118,12 @@ const API = (() => {
     for (let page = 0; page < 50; page++) {
       const data = await request(`/products?page=${page}&size=100`);
       const items = data.content || data;
-      all.push(...items);
+      all.push(...items.map(withPhotos));
       if (!data.content || data.last || items.length === 0) break;
     }
     return all;
   }
-  async function getProduct(id) { return request(`/products/${encodeURIComponent(id)}`); }
-  async function searchProducts(query) { return request(`/products/search?q=${encodeURIComponent(query)}`); }
-  async function getProductsByCategory(category) { return request(`/products/category/${encodeURIComponent(category)}`); }
-  async function getRecentProducts() { return request('/products/recent'); }
+  async function getProduct(id) { return withPhotos(await request(`/products/${encodeURIComponent(id)}`)); }
 
   // Products (Admin)
   async function createProduct(product) {
@@ -148,7 +149,9 @@ const API = (() => {
   }
 
   async function getSiteSettings() {
-    return request('/config/settings');
+    const s = await request('/config/settings');
+    if (s && s.logoUrl) s.logoUrl = absolute(s.logoUrl);
+    return s;
   }
   async function updateSiteSettings(settings) {
     return request('/admin/config/settings', {
@@ -158,7 +161,7 @@ const API = (() => {
   }
 
   // Gallery
-  async function getGallery() { return request('/gallery'); }
+  async function getGallery() { return (await request('/gallery')).map(g => ({ ...g, imageUrl: absolute(g.imageUrl) })); }
   async function uploadGalleryImage(image) {
     return request('/gallery/admin/upload', {
       method: 'POST',
@@ -236,12 +239,13 @@ const API = (() => {
       if (d.token) setToken(d.token);
       return d;
     },
-    products: async () => (await S('/admin/products?size=500')).content,
+    products: async () => (await S('/admin/products?size=500')).content.map(withPhotos),
     moderate: (id, hidden, note) => S(`/admin/products/${encodeURIComponent(id)}/moderation`, 'PUT', { hidden, note }),
     orders: (status) => S(`/admin/orders?size=100${status ? '&status=' + encodeURIComponent(status) : ''}`),
     orderCount: async (status) => { const p = await S(`/admin/orders?size=1&status=${encodeURIComponent(status)}`); return p.totalElements ?? p.page?.totalElements ?? 0; },
     order: (n) => S(`/admin/orders/${encodeURIComponent(n)}`),
     setOrderStatus: (n, d) => S(`/admin/orders/${encodeURIComponent(n)}/status`, 'PUT', d),
+    retryRefund: (n) => S(`/admin/orders/${encodeURIComponent(n)}/retry-refund`, 'POST', {}),
     returns: () => S('/admin/returns'),
     updateReturn: (n, d) => S(`/admin/returns/${encodeURIComponent(n)}`, 'PUT', d),
     complaints: () => S('/admin/complaints'),
@@ -256,6 +260,7 @@ const API = (() => {
     createStaff: (d) => S('/admin/staff', 'POST', d),
     updateStaff: (id, d) => S(`/admin/staff/${encodeURIComponent(id)}`, 'PUT', d),
     deleteStaff: (id) => S(`/admin/staff/${encodeURIComponent(id)}`, 'DELETE'),
+    business: () => S('/admin/legal/business'),
     saveBusiness: (d) => S('/admin/legal/business', 'PUT', d),
     policyHistory: (t) => S(`/admin/legal/policies/${encodeURIComponent(t)}/history`),
     publishPolicy: (t, d) => S(`/admin/legal/policies/${encodeURIComponent(t)}`, 'POST', d),
@@ -284,7 +289,7 @@ const API = (() => {
   
   return {
     login, logout, isLoggedIn, getToken, clearToken,
-    getProducts, getProduct, searchProducts, getProductsByCategory, getRecentProducts,
+    getProducts, getProduct,
     createProduct, updateProduct, deleteProduct,
     getWhatsAppNumber, updateWhatsAppNumber,
     getStats, getSiteSettings, updateSiteSettings,
@@ -330,12 +335,9 @@ function showToast(message, type = 'success') {
 }
 
 function formatPrice(price) {
-  return new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(price);
-}
-
-function getWhatsAppLink(number, productName, price) {
-  const message = `Hello, I want to buy ${productName} for ${formatPrice(price)}. Please provide details.`;
-  return `https://wa.me/${number}?text=${encodeURIComponent(message)}`;
+  // Paise are shown when there are any, so the shown price is always the charged price
+  const digits = Number.isInteger(Number(price)) ? 0 : 2;
+  return new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', minimumFractionDigits: digits, maximumFractionDigits: digits }).format(price);
 }
 
 function createSkeletonCards(count = 8) {
@@ -350,21 +352,32 @@ function getPlaceholderImage() {
   return 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400" fill="%2316213E"><rect width="400" height="400"/><text x="50%" y="50%" font-family="sans-serif" font-size="18" fill="%236C6C8A" text-anchor="middle" dy=".3em">No Image</text></svg>');
 }
 
-function getCategoryIcon(category) {
-  const icons = { 'CLOTHES': '👕', 'PHOTOS': '📸', 'STUDIO_ITEMS': '🎬' };
-  return icons[category] || '📦';
-}
-
-function getCategoryLabel(category) {
-  const labels = { 'CLOTHES': 'Clothes', 'PHOTOS': 'Photo Prints', 'STUDIO_ITEMS': 'Studio Items' };
-  return labels[category] || category;
-}
-
 function fileToBase64(file) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(reader.result);
-    reader.onerror = reject;
+    reader.onerror = () => reject(new Error(`${file.name} could not be read`));
     reader.readAsDataURL(file);
   });
+}
+
+/**
+ * Makes a photo ready for the store: at most `max` pixels on the long side, as JPEG (a logo stays PNG to keep transparency).
+ * Phone photos of several MB become a few hundred KB, so pages open quickly. Animated GIFs stay as they are.
+ */
+async function photoToBase64(file, max = 1600, type = 'image/jpeg') {
+  const original = await fileToBase64(file);
+  if (file.type === 'image/gif') return original;
+  const img = new Image();
+  img.src = original;
+  try { await img.decode(); } catch (e) { throw new Error(`${file.name} is not a photo this browser can open. Use JPG, PNG or WebP.`); }
+  const scale = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
+  canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
+  const ctx = canvas.getContext('2d');
+  if (type === 'image/jpeg') { ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, canvas.width, canvas.height); }
+  ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+  const small = canvas.toDataURL(type, 0.85);
+  return small.length < original.length || !/^data:image\/(png|jpe?g|webp);/.test(original) ? small : original;
 }

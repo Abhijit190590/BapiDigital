@@ -27,6 +27,7 @@ public class StockService {
         for (Order.Item it : order.getItems()) {
             Query q = Query.query(Criteria.where("_id").is(it.getProductId())
                     .orOperator(Criteria.where("stock").is(null), Criteria.where("stock").gte(it.getQuantity())));
+            q.fields().include("stock"); // the photos are not needed here
             Product p = mongo.findOne(q, Product.class);
             if (p == null) {
                 release(done);
@@ -49,6 +50,9 @@ public class StockService {
         release(order.getItems());
         order.setStockReserved(false);
     }
+
+    /** Returns the units of an order that has already been saved as no longer holding stock. */
+    void putBack(Order order) { release(order.getItems()); }
 
     private void release(List<Order.Item> items) {
         for (Order.Item it : items) {

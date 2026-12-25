@@ -12,7 +12,7 @@
 
     $('cartLines').innerHTML = cart.map(item => {
       const link = escapeHtml(`product.html?id=${encodeURIComponent(item.id)}`);
-      const max = item.stock == null ? 99 : Math.min(99, item.stock);
+      const max = item.stock == null ? Shop.MAX_QTY : Math.min(Shop.MAX_QTY, item.stock);
       return `
         <div class="cart-line" data-id="${escapeHtml(item.id)}">
           <a href="${link}"><img src="${item.image ? safeImageUrl(item.image) : escapeHtml(getPlaceholderImage())}" alt="${escapeHtml(item.name)}"></a>
@@ -35,30 +35,6 @@
     $('sumCount').textContent = Shop.cartCount(cart);
     $('sumSubtotal').textContent = formatPrice(Shop.cartTotal(cart));
     $('sumTotal').textContent = formatPrice(Shop.cartTotal(cart));
-  }
-
-  // Prices/stock may have changed since items were added: refresh from the server
-  async function refreshFromServer() {
-    const cart = Shop.readCart();
-    if (!cart.length) return;
-    let changed = false;
-    await Promise.all(cart.map(async item => {
-      try {
-        const p = await API.getProduct(item.id);
-        const price = Shop.effectivePrice(p);
-        const stock = Number.isInteger(p.stock) ? p.stock : null;
-        if (price !== item.price || stock !== item.stock) { item.price = price; item.stock = stock; changed = true; }
-      } catch (e) {
-        if (/404|not found/i.test(e.message)) { item.removed = true; changed = true; }
-      }
-    }));
-    if (!changed) return;
-    const kept = cart.filter(i => !i.removed && i.stock !== 0)
-      .map(i => ({ ...i, qty: i.stock == null ? i.qty : Math.min(i.qty, i.stock) }));
-    if (kept.length < cart.length) showToast('Some items are no longer available and were removed.', 'warning');
-    localStorage.setItem('bapi_cart', JSON.stringify(kept));
-    Shop.updateBadges();
-    render();
   }
 
   function bindLines() {
@@ -85,5 +61,5 @@
 
   render();
   bindLines();
-  refreshFromServer();
+  Shop.refreshCart().then(changed => { if (changed) render(); });
 })();

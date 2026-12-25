@@ -10,9 +10,10 @@
   window.AdminRole = { role, canEditCatalog: () => role === 'OWNER' || role === 'MANAGER', isOwner: () => role === 'OWNER' };
 
   const $ = (id) => document.getElementById(id);
-  const ORDER_STATUSES = ['PENDING_PAYMENT', 'PLACED', 'CONFIRMED', 'PACKED', 'SHIPPED', 'OUT_FOR_DELIVERY', 'READY_FOR_PICKUP', 'DELIVERED', 'PICKED_UP', 'CANCELLED'];
+  const ORDER_STATUSES = ['PENDING_PAYMENT', 'PLACED', 'CONFIRMED', 'PACKED', 'SHIPPED', 'OUT_FOR_DELIVERY', 'READY_FOR_PICKUP', 'DELIVERED', 'PICKED_UP', 'RETURNED_TO_STORE', 'CANCELLED'];
   const NEXT = { PENDING_PAYMENT: ['CANCELLED'], PLACED: ['CONFIRMED', 'CANCELLED'], CONFIRMED: ['PACKED', 'CANCELLED'],
-    PACKED: ['SHIPPED', 'READY_FOR_PICKUP', 'CANCELLED'], SHIPPED: ['OUT_FOR_DELIVERY', 'DELIVERED'], OUT_FOR_DELIVERY: ['DELIVERED'],
+    PACKED: ['SHIPPED', 'READY_FOR_PICKUP', 'CANCELLED'], SHIPPED: ['OUT_FOR_DELIVERY', 'DELIVERED', 'RETURNED_TO_STORE'], OUT_FOR_DELIVERY: ['DELIVERED', 'RETURNED_TO_STORE'],
+    RETURNED_TO_STORE: ['SHIPPED', 'CANCELLED'],
     READY_FOR_PICKUP: ['PICKED_UP', 'CANCELLED'] };
   const date = (d) => d ? new Date(d).toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' }) : '—';
   const pill = (s) => `<span class="pill s-${escapeHtml(s)}">${escapeHtml(label(s))}</span>`;
@@ -158,7 +159,10 @@
       const o = await API.admin.order(num);
       const a = o.shippingAddress, pickup = o.fulfilment === 'PICKUP';
       const next = (NEXT[o.status] || []).filter(s => pickup
-        ? !['SHIPPED', 'OUT_FOR_DELIVERY', 'DELIVERED'].includes(s) : !['READY_FOR_PICKUP', 'PICKED_UP'].includes(s));
+        ? !['SHIPPED', 'OUT_FOR_DELIVERY', 'DELIVERED'].includes(s) : !['READY_FOR_PICKUP', 'PICKED_UP'].includes(s))
+        // Cancelling a paid order sends money back, which support staff may not do
+        .filter(s => !(s === 'CANCELLED' && role === 'SUPPORT' && o.razorpayPaymentId));
+      const waiting = (o.refunds || []).filter(r => r.status !== 'DONE');
       box.innerHTML = head('Order', o.orderNumber, `Placed ${date(o.createdAt)}`, `<button class="btn btn-outline" id="back">${icon('back')}All orders</button>`) +
         `<div class="form-columns"><div>
           <div class="card"><div class="card-head"><h2>Items</h2>${pill(o.status)}</div>
@@ -181,9 +185,19 @@
           <div class="card"><h2>${pickup ? 'Store pickup' : 'Delivery'}</h2><p>${pickup ? 'The customer collects this order from the store.'
             : a ? escapeHtml([a.name, a.line1, a.line2, a.city, a.state, a.pincode].filter(Boolean).join(', ')) : 'No address on this order.'}</p>
             ${o.trackingNumber ? `<p class="mono">${escapeHtml(o.courier || 'Courier')}: ${escapeHtml(o.trackingNumber)}</p>` : ''}</div>
-          <div class="card"><h2>Payment</h2><p>${escapeHtml(label(o.paymentMethod))}<br><span class="muted">${escapeHtml(label(o.paymentStatus))}</span></p></div>
+          <div class="card"><h2>Payment</h2><p>${escapeHtml(label(o.paymentMethod))}<br><span class="muted">${escapeHtml(label(o.paymentStatus))}</span></p>
+            ${waiting.length ? `<p class="ops-error" role="alert">${formatPrice(waiting.reduce((n, r) => n + r.amount, 0))} has not been refunded yet${waiting.some(r => r.status === 'FAILED') ? ': Razorpay did not accept it' : ''}.</p>
+              ${AdminRole.canEditCatalog() ? '<button class="btn btn-outline btn-sm" type="button" id="retryRefund">Try the refund again</button>' : ''}` : ''}</div>
         </div></div>`;
       $('back').onclick = () => orders(box);
+      if ($('retryRefund')) $('retryRefund').onclick = async (e) => {
+        e.target.disabled = true;
+        try {
+          const r = await API.admin.retryRefund(num);
+          if (r.paymentStatus === 'REFUND_PENDING') showToast('Razorpay did not accept the refund. Check it in the Razorpay dashboard.', 'error'); else showToast('Refund sent');
+          orderDetail(box, num);
+        } catch (x) { showToast(x.message, 'error'); e.target.disabled = false; }
+      };
       if (!next.length) return;
       const showShip = () => { $('shipFields').hidden = $('nextSt').value !== 'SHIPPED'; };
       $('nextSt').onchange = showShip;
@@ -191,7 +205,7 @@
       $('stForm').onsubmit = async (e) => {
         e.preventDefault();
         const status = $('nextSt').value;
-        if (status === 'CANCELLED' && !await ask({ title: 'Cancel this order?', text: 'A cancelled order cannot be reopened.', confirm: 'Cancel order', danger: true })) return;
+        if (status === 'CANCELLED' && !await ask({ title: 'Cancel this order?', text: o.razorpayPaymentId ? `A cancelled order cannot be reopened. ${formatPrice(o.total - o.refundedAmount)} is sent back to the customer.` : 'A cancelled order cannot be reopened.', confirm: 'Cancel order', danger: true })) return;
         $('stSave').disabled = true;
         try {
           await API.admin.setOrderStatus(num, { status, courier: $('courier').value, trackingNumber: $('trk').value, note: $('stNote').value });
@@ -335,7 +349,7 @@
   async function legal(box) {
     box.innerHTML = head('Website', 'Business & legal', 'Shown on the store, invoices and policy pages. Empty fields are not shown to customers.') + `<div id="bizForm">${loading}</div><div class="card" id="polBox"></div>`;
     try {
-      const b = await API.legal.business();
+      const b = await API.admin.business();
       const num = ([k, l]) => `<label class="field">${l}<input class="form-control" type="number" step="any" min="0" name="${k}" value="${b[k] ?? ''}"></label>`;
       $('bizForm').innerHTML = `<form id="bf">
         ${GROUPS.map(([title, fields, note]) => `<fieldset class="card"><legend>${title}</legend>${note ? `<p class="card-note">${note}</p>` : ''}<div class="field-grid">${fields.map(([k, l, wide]) =>

@@ -25,8 +25,15 @@ public class LegalController {
     public BusinessInfo business() {
         BusinessInfo b = legal.info();
         b.setUpdatedBy(null); // staff usernames are not public
+        b.setPan(null);
+        b.setAuditRetentionDays(null);
+        b.setInactiveAccountDays(null);
         return b;
     }
+
+    /** Everything, for the owner's form. */
+    @GetMapping("/api/admin/legal/business")
+    public BusinessInfo businessForOwner() { return legal.info(); }
 
     @GetMapping("/api/legal/policies")
     public List<Map<String, Object>> policies() {

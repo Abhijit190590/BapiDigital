@@ -1,7 +1,11 @@
 /** Checkout: delivery or store pickup; Razorpay, pay on delivery/pickup, or WhatsApp. */
 (function () {
   const $ = (id) => document.getElementById(id);
+  const V = window.OrderView;
   let opts = {}, me = null;
+  // The same for every try of this checkout, so pressing the button twice or losing the connection gives one order
+  const requestId = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join('');
+  let checkoutId = requestId();
 
   function choice(name, value, title, desc, checked) {
     return `<label class="choice"><input type="radio" name="${name}" value="${value}" ${checked ? 'checked' : ''}>
@@ -99,20 +103,13 @@
     });
   }
 
-  function waMessage(order) {
-    const lines = order.items.map((i, n) => `${n + 1}. ${i.name} × ${i.quantity} — ${formatPrice(i.lineTotal)}`).join('\n');
-    const where = order.fulfilment === 'PICKUP' ? 'Store pickup'
-      : `${order.shippingAddress.line1}, ${order.shippingAddress.city} ${order.shippingAddress.pincode}`;
-    return `*Order ${order.orderNumber}*\n\n${lines}\n\n*Total: ${formatPrice(order.total)}*\n${where}\n\nPlease confirm my order.`;
-  }
-
   async function place() {
     if (!$('coTerms').checked) { showToast('Please accept the Terms and policies.', 'error'); $('coTerms').focus(); return; }
     const pay = val('pay');
     if (!pay) { showToast('Please choose a payment method.', 'error'); return; }
     const ful = val('ful');
     const body = { items: Shop.readCart().map(i => ({ productId: i.id, quantity: i.qty })), fulfilment: ful,
-      paymentMethod: pay, note: $('coNote').value, acceptTerms: true };
+      paymentMethod: pay, note: $('coNote').value, acceptTerms: true, requestId: checkoutId, expectedTotal: Math.round(totals().total * 100) / 100 };
     if (ful === 'DELIVERY') {
       body.address = address();
       if (!/^\d{6}$/.test(body.address.pincode) || !body.address.line1 || !body.address.city || !body.address.state || !body.address.name) {
@@ -121,21 +118,33 @@
     }
     const btn = $('placeBtn');
     btn.disabled = true;
+    // Browsers allow a new window only directly after the click, not after the order was saved
+    const chat = pay === 'WHATSAPP' ? window.open('', '_blank') : null;
     try {
       if (ful === 'DELIVERY' && $('aSave').checked) {
-        await API.account.update({ addresses: [body.address, ...(me.addresses || []).slice(1, 5)] }).catch(() => {});
+        await API.account.update({ addresses: [body.address, ...(me.addresses || []).filter(a => a.line1 !== body.address.line1 || a.pincode !== body.address.pincode)].slice(0, 5) }).catch(() => {});
       }
       const order = await API.account.placeOrder(body);
       Shop.clearCart();
+      checkoutId = requestId();
       if (pay === 'ONLINE') {
         const paid = await payOnline(order);
         if (!paid) showToast('Payment not completed. You can retry from the order page within 30 minutes.', 'error');
       } else if (pay === 'WHATSAPP') {
-        await Shop.openWhatsApp(waMessage(order));
+        await Shop.openWhatsApp(V.waMessage(order), chat); // if the window was blocked, the order page has a button
       }
       location.href = `order.html?n=${encodeURIComponent(order.orderNumber)}&new=1`;
     } catch (e) {
+      if (chat) chat.close();
       showToast(e.message, 'error');
+      // The price or stock may have changed: show the new total before the next try
+      if ((e.status === 409 || e.status === 400) && await Shop.refreshCart()) {
+        if (!Shop.readCart().length) { location.replace('cart.html'); return; }
+        renderSummary();
+      } else if (e.status === 409) {
+        opts = await API.legal.checkoutOptions().catch(() => opts);
+        renderSummary();
+      }
     } finally {
       btn.disabled = false;
     }
@@ -150,6 +159,7 @@
       if (!API.account.isLoggedIn()) { $('needLogin').hidden = false; return; }
       showToast(e.message, 'error'); return;
     }
+    if (await Shop.refreshCart() && !Shop.readCart().length) { location.replace('cart.html'); return; }
     $('checkoutLayout').hidden = false;
     $('testModeNote').hidden = !(opts.online && opts.testMode);
     renderAddress();

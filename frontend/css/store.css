@@ -49,7 +49,7 @@ img { max-width: 100%; display: block; }
 
 @media (max-width: 860px) {
   .header-inner { flex-wrap: wrap; height: auto; padding-top: 10px; padding-bottom: 10px; gap: 10px; }
-  .nav-toggle { display: inline-flex; }
+  .nav-toggle { display: inline-flex; align-items: center; justify-content: center; min-width: 40px; min-height: 40px; }
   .brand { margin-right: auto; }
   .header-search { order: 5; flex-basis: 100%; max-width: none; }
   .main-nav { display: none; }
@@ -156,7 +156,7 @@ img { max-width: 100%; display: block; }
 .filter-option input { accent-color: var(--primary); }
 .price-inputs { display: flex; gap: 8px; align-items: center; }
 .price-inputs input { width: 100%; padding: 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-2); color: var(--ink); font: inherit; }
-.link-btn { border: 0; background: none; color: var(--primary); cursor: pointer; font: inherit; font-size: 0.85rem; padding: 0; }
+.link-btn { border: 0; background: none; color: var(--primary); cursor: pointer; font: inherit; font-size: 0.85rem; padding: 0; min-height: 28px; }
 .shop-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 16px; flex-wrap: wrap; }
 .result-count { color: var(--muted); font-size: 0.92rem; }
 .toolbar-right { display: flex; gap: 10px; align-items: center; }
@@ -190,7 +190,7 @@ img { max-width: 100%; display: block; }
 .pdp-price .price-now { font-size: 1.9rem; }
 .pdp-stock { font-weight: 600; font-size: 0.92rem; margin-bottom: 18px; }
 .pdp-stock.in { color: var(--ok); }
-.pdp-stock.low { color: var(--warn); }
+.pdp-stock.low { color: color-mix(in srgb, var(--warn) 65%, var(--ink)); }
 .pdp-stock.out { color: var(--sale); }
 .pdp-desc { color: var(--muted); white-space: pre-line; margin-bottom: 22px; }
 .qty { display: inline-flex; align-items: center; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }

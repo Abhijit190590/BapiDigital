@@ -32,6 +32,11 @@ public class ProductController {
                 .orElse(ResponseEntity.notFound().build());
     }
 
+    @GetMapping("/{id}/images/{n}")
+    public ResponseEntity<byte[]> image(@PathVariable String id, @PathVariable int n, @RequestParam(required = false) String v) {
+        return productService.image(id, n, v);
+    }
+
     @GetMapping("/search")
     public ResponseEntity<List<Product>> searchProducts(@RequestParam String q) {
         return ResponseEntity.ok(productService.searchProducts(q).stream().map(ProductController::forPublic).toList());

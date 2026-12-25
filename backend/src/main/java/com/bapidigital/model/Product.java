@@ -8,6 +8,7 @@ import java.util.List;
 
 @Data
 @Document(collection = "products")
+@org.springframework.data.mongodb.core.index.CompoundIndex(name = "created", def = "{'createdAt': -1}")
 public class Product {
 
     @Id
@@ -22,6 +23,10 @@ public class Product {
 
     /** Units in stock. Null = not tracked (always available); 0 = out of stock. */
     private Integer stock;
+    /** Only sent by the product form: the stock it was opened with, so units sold meanwhile are not put back. */
+    @org.springframework.data.annotation.Transient
+    @com.fasterxml.jackson.annotation.JsonProperty(access = com.fasterxml.jackson.annotation.JsonProperty.Access.WRITE_ONLY)
+    private Integer stockWas;
 
     private String description;
 

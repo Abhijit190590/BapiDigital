@@ -51,9 +51,16 @@ public class PrivacyService {
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("exportedAt", LocalDateTime.now());
         m.put("account", c);
-        m.put("orders", orders.findByCustomerIdOrderByCreatedAtDesc(customerId));
-        m.put("returns", returns.findByCustomerIdOrderByCreatedAtDesc(customerId));
-        m.put("complaints", complaints.findByCustomerIdOrderByCreatedAtDesc(customerId));
+        // Copies for the reply only: staff names and internal notes are not the customer's data
+        List<Order> o = orders.findByCustomerIdOrderByCreatedAtDesc(customerId);
+        o.forEach(x -> OrderService.hideStaff(x.getHistory()));
+        m.put("orders", o);
+        List<ReturnRequest> r = returns.findByCustomerIdOrderByCreatedAtDesc(customerId);
+        r.forEach(x -> OrderService.hideStaff(x.getHistory()));
+        m.put("returns", r);
+        List<Complaint> k = complaints.findByCustomerIdOrderByCreatedAtDesc(customerId);
+        k.forEach(ComplaintService::forPublic);
+        m.put("complaints", k);
         audit.info("DATA_EXPORTED", customerId, null);
         return m;
     }

@@ -93,7 +93,7 @@ img { max-width: 100%; }
 .page-actions { display: flex; gap: 10px; flex-wrap: wrap; }
 .block-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 36px 0 14px; }
 .block-head h2 { font-size: 1.5rem; text-transform: uppercase; }
-.view-all { font: 400 .84rem/1.4 var(--mono); color: var(--link); border-bottom: 1px solid; padding: 0 0 2px; }
+.view-all { font: 400 .84rem/1.4 var(--mono); color: var(--link); border-bottom: 1px solid; padding: 4px 0 2px; }
 
 /* ---------- Buttons and fields ---------- */
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 9px; min-height: 44px; padding: 9px 20px; border: 1px solid transparent; font: 500 .92rem/1.2 var(--cond); letter-spacing: .07em; text-transform: uppercase; text-decoration: none; white-space: nowrap; transition: background .15s, color .15s, border-color .15s; }
@@ -102,6 +102,8 @@ img { max-width: 100%; }
 .btn-block { width: 100%; }
 .btn-primary { background: var(--primary); color: #fff; }
 .btn-primary:hover { background: var(--primary-hover); }
+[data-theme="dark"] .btn-primary { background: color-mix(in srgb, var(--primary) 80%, #000); }
+[data-theme="dark"] .btn-primary:hover { background: color-mix(in srgb, var(--primary) 70%, #000); }
 .btn-outline { border-color: var(--line-strong); color: var(--text-main); }
 .btn-outline:hover { background: var(--text-main); border-color: var(--text-main); color: var(--bg-main); }
 .btn-danger, .btn-outline.danger:hover { background: #a8322c; border-color: #a8322c; color: #fff; }

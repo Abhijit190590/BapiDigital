@@ -59,6 +59,8 @@ public class LegalService {
             throw new IllegalArgumentException("GSTIN does not look valid (15 characters, e.g. 19ABCDE1234F1Z5)");
         }
         if (in.getGstin() != null) in.setGstin(in.getGstin().trim().toUpperCase());
+        ProductService.checkMoney(in.getShippingFee(), "Shipping fee");
+        ProductService.checkMoney(in.getFreeShippingAbove(), "Free shipping threshold");
         nonNegative(in.getShippingFee(), "Shipping fee");
         nonNegative(in.getFreeShippingAbove(), "Free shipping threshold");
         range(in.getReturnWindowDays(), 0, 90, "Return window");

@@ -9,6 +9,7 @@
   let allProducts = [];
   let uploadedImages = [];
   let currentLogo = null;
+  let openedStock = null;
   let settingsLoaded = false;
   let searchTimer = null;
 
@@ -227,7 +228,7 @@
     if (!file) return;
     
     try {
-      const base64 = await fileToBase64(file);
+      const base64 = await photoToBase64(file);
       if (!await ask({ title: 'Did everyone in this photo agree?', text: 'Anyone who can be recognised must agree to be shown. For a child, a parent must agree. If the photo shows no people, just continue.', confirm: 'Yes, upload it' })) {
         event.target.value = '';
         return;
@@ -362,7 +363,7 @@
     if (!file) return;
     
     try {
-      const base64 = await fileToBase64(file);
+      const base64 = await photoToBase64(file, 512, 'image/png');
       currentLogo = base64;
       document.getElementById('logoPreview').innerHTML = `<img src="${safeImageUrl(base64)}" alt="New logo">`;
     } catch (err) {
@@ -408,9 +409,8 @@
       return;
     }
     for (const file of files) {
-      if (file.size > 4 * 1024 * 1024) { showToast(`${file.name} is too large (max 4MB)`, 'error'); continue; }
-      const base64 = await fileToBase64(file);
-      uploadedImages.push(base64);
+      if (file.size > 20 * 1024 * 1024) { showToast(`${file.name} is too large (max 20 MB)`, 'error'); continue; }
+      try { uploadedImages.push(await photoToBase64(file)); } catch (e) { showToast(e.message, 'error'); }
     }
     renderImagePreviews();
     event.target.value = '';
@@ -471,6 +471,7 @@
       returnable: document.getElementById('prodReturnable').checked };
     // Always send current uploadedImages state (even if empty to clear images)
     product.images = uploadedImages;
+    if (id) product.stockWas = openedStock; // units sold while the form was open stay sold
  
     try {
       if (btn) btn.classList.add('btn-loading');
@@ -515,6 +516,7 @@
         ['prodHsn', 'hsnCode'], ['prodSpecs', 'specifications']].forEach(([id, k]) => { document.getElementById(id).value = product[k] || ''; });
       document.getElementById('prodReturnable').checked = product.returnable !== false;
       uploadedImages = [...(product.images || [])];
+      openedStock = product.stock ?? null;
       renderImagePreviews();
   
       showSection('addProduct');

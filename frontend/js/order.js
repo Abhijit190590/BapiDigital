@@ -27,6 +27,7 @@
   function actions(o) {
     const a = [];
     if (o.status === 'PENDING_PAYMENT') a.push('<button class="btn btn-primary" data-act="pay">Pay now</button>');
+    if (o.paymentMethod === 'WHATSAPP' && o.status === 'PLACED') a.push('<button class="btn btn-primary" data-act="whatsapp">Send order on WhatsApp</button>');
     if (['PENDING_PAYMENT', 'PLACED', 'CONFIRMED'].includes(o.status)) a.push('<button class="btn btn-outline" data-act="cancel">Cancel order</button>');
     if (['DELIVERED', 'PICKED_UP'].includes(o.status)) a.push('<button class="btn btn-outline" data-act="return">Return or replace</button>');
     if (o.invoiceNumber) a.push(`<a class="btn btn-outline" href="invoice.html?n=${encodeURIComponent(o.orderNumber)}" target="_blank">Invoice</a>`);
@@ -98,6 +99,7 @@
     $('orderBody').addEventListener('click', async (e) => {
       const act = e.target.closest('[data-act]')?.dataset.act;
       if (act === 'pay') payNow().catch(err => showToast(err.message || 'Could not open payment', 'error'));
+      if (act === 'whatsapp') Shop.openWhatsApp(V.waMessage(order));
       if (act === 'return') openReturn();
       if (act === 'cancel') {
         const reason = prompt('Why are you cancelling? (optional)');

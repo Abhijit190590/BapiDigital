@@ -35,9 +35,11 @@ public class SecurityConfig {
             .authorizeHttpRequests(auth -> auth
                 // Public endpoints
                 .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
+                // Error pages keep their own status instead of turning into "Please log in"
+                .dispatcherTypeMatchers(jakarta.servlet.DispatcherType.ERROR).permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/auth/login").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/products/**").permitAll()
-                .requestMatchers(HttpMethod.GET, "/api/gallery").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/gallery", "/api/gallery/*/image").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/categories").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/customer/register", "/api/customer/login", "/api/visits").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/legal/**").permitAll()
@@ -52,7 +54,7 @@ public class SecurityConfig {
                 .requestMatchers("/actuator/health", "/actuator/info").permitAll()
                 .requestMatchers(HttpMethod.GET, "/sitemap.xml", "/api/sitemap.xml").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/config/whatsapp").permitAll()
-                .requestMatchers(HttpMethod.GET, "/api/config/settings").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/config/settings", "/api/config/logo").permitAll()
                 // Admin-only endpoints
                 .requestMatchers("/api/admin/**").hasRole("STAFF")
                 .requestMatchers("/api/gallery/admin/**").hasRole("STAFF")
@@ -73,7 +75,8 @@ public class SecurityConfig {
             .headers(h -> h
                 .httpStrictTransportSecurity(hsts -> hsts.includeSubDomains(true).maxAgeInSeconds(31536000))
                 .frameOptions(f -> f.deny()))
-            .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);
+            .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class)
+            .addFilterAfter(new BodyLimit(), JwtAuthFilter.class);
  
         return http.build();
     }

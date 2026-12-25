@@ -42,13 +42,31 @@ public class AdminConfigService {
         return configRepository.save(config);
     }
 
+    private static final String LOGO = "/api/config/logo";
+
+    private String storedLogo() {
+        List<AdminConfig> configs = configRepository.findAll();
+        Map<String, Object> s = configs.isEmpty() ? null : configs.get(0).getSiteSettings();
+        return s == null || s.get("logoUrl") == null ? null : s.get("logoUrl").toString();
+    }
+
+    public org.springframework.http.ResponseEntity<byte[]> logo(String version) {
+        String logo = storedLogo();
+        if (logo == null || !logo.startsWith("data:")) throw new java.util.NoSuchElementException("No logo");
+        return ImageUrls.send(logo, Integer.toHexString(logo.hashCode()).equals(version));
+    }
+
     public Map<String, Object> getSiteSettings() {
         List<AdminConfig> configs = configRepository.findAll();
         if (configs.isEmpty()) {
             return new HashMap<>();
         }
         Map<String, Object> settings = configs.get(0).getSiteSettings();
-        return settings != null ? settings : new HashMap<>();
+        if (settings == null) return new HashMap<>();
+        settings = new HashMap<>(settings);
+        // The logo has its own address, so it is not sent again with every page
+        if (String.valueOf(settings.get("logoUrl")).startsWith("data:")) settings.put("logoUrl", LOGO + "?v=" + Integer.toHexString(settings.get("logoUrl").hashCode()));
+        return settings;
     }
 
     public AdminConfig updateSiteSettings(Map<String, Object> settings) {
@@ -61,6 +79,10 @@ public class AdminConfigService {
                 throw new IllegalArgumentException(key + " must be a hex colour like #6366f1");
             }
         }
+        settings = new HashMap<>(settings);
+        // An unchanged logo comes back as its address; keep the stored one
+        if (String.valueOf(settings.get("logoUrl")).matches("(https?://[^/]+)?" + LOGO + "(\\?.*)?")) settings.put("logoUrl", storedLogo());
+        settings.forEach((k, v) -> { if (!"logoUrl".equals(k) && v != null) ProductService.tooLong(v.toString(), 100_000, k); });
         Object logo = settings.get("logoUrl");
         if (logo != null && !logo.toString().isBlank()) {
             ImageValidator.validate(logo.toString());

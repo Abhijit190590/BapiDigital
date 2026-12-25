@@ -1,5 +1,6 @@
 package com.bapidigital.controller;
 
+import com.bapidigital.config.ApiException;
 import com.bapidigital.model.AdminConfig;
 import com.bapidigital.model.Product;
 import com.bapidigital.service.AdminConfigService;
@@ -34,8 +35,8 @@ public class AdminController {
 
     @PutMapping("/products/{id}/moderation")
     public ResponseEntity<Product> moderate(@PathVariable String id, @RequestBody Map<String, Object> body) {
-        Product p = productService.moderate(id, Boolean.TRUE.equals(body.get("hidden")), (String) body.get("note"));
-        audit.warn(p.getHidden() ? "PRODUCT_HIDDEN" : "PRODUCT_SHOWN", id, (String) body.get("note"));
+        Product p = productService.moderate(id, Boolean.TRUE.equals(body.get("hidden")), ApiException.text(body, "note"));
+        audit.warn(p.getHidden() ? "PRODUCT_HIDDEN" : "PRODUCT_SHOWN", id, ApiException.text(body, "note"));
         return ResponseEntity.ok(p);
     }
 
@@ -63,13 +64,13 @@ public class AdminController {
     // ========== WhatsApp Config ==========
 
     @PutMapping("/config/whatsapp")
-    public ResponseEntity<AdminConfig> updateWhatsApp(@RequestBody Map<String, String> body) {
+    public ResponseEntity<?> updateWhatsApp(@RequestBody Map<String, String> body) {
         String number = body.get("whatsappNumber");
         String before = configService.getWhatsAppNumber();
         AdminConfig saved = configService.updateWhatsAppNumber(number);
         // Orders and customers go to this number, so a change is worth noticing
         if (!saved.getWhatsappNumber().equals(before)) audit.warn("WHATSAPP_NUMBER_CHANGED", null, "From " + before + " to " + saved.getWhatsappNumber());
-        return ResponseEntity.ok(saved);
+        return ResponseEntity.ok(Map.of("whatsappNumber", saved.getWhatsappNumber()));
     }
 
     // ========== Dashboard Stats ==========

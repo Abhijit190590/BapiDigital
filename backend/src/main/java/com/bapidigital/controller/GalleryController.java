@@ -24,6 +24,11 @@ public class GalleryController {
         return ResponseEntity.ok(galleryService.getAllImages());
     }
 
+    @GetMapping("/{id}/image")
+    public ResponseEntity<byte[]> image(@PathVariable String id) {
+        return galleryService.image(id);
+    }
+
     @PostMapping("/admin/upload")
     public ResponseEntity<GalleryImage> uploadImage(@RequestBody GalleryImage image) {
         GalleryImage saved = galleryService.uploadImage(image);

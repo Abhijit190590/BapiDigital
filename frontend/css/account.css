@@ -84,3 +84,8 @@
 .full-notice .notice-body { overflow-x: auto; }
 /* Wide tables scroll inside their box on phones */
 @media (max-width: 600px) { .panel { overflow-x: auto; padding: 18px; } }
+.complaint-copy { margin: 12px 0; }
+.complaint-copy div { display: grid; grid-template-columns: 110px 1fr; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--border-color); }
+.complaint-copy dt { color: var(--text-muted); }
+.complaint-copy dd { margin: 0; overflow-wrap: anywhere; }
+@media print { .complaint-copy ~ button { display: none; } }

@@ -47,7 +47,7 @@
   // Stored codes (ORDER_PLACED) shown the way people say them
   const LABELS = {
     PENDING_PAYMENT: 'Awaiting payment', PLACED: 'New', CONFIRMED: 'Confirmed', PACKED: 'Packed', SHIPPED: 'Shipped',
-    OUT_FOR_DELIVERY: 'Out for delivery', READY_FOR_PICKUP: 'Ready for pickup', DELIVERED: 'Delivered', PICKED_UP: 'Collected', CANCELLED: 'Cancelled',
+    OUT_FOR_DELIVERY: 'Out for delivery', READY_FOR_PICKUP: 'Ready for pickup', DELIVERED: 'Delivered', PICKED_UP: 'Collected', RETURNED_TO_STORE: 'Came back to the store', REFUND_PENDING: 'Refund not finished', CANCELLED: 'Cancelled',
     COD: 'Cash on delivery', ONLINE: 'Online', WHATSAPP: 'WhatsApp',
     PENDING: 'Not paid', PAID: 'Paid', FAILED: 'Payment failed', REFUNDED: 'Refunded', PARTIALLY_REFUNDED: 'Partly refunded',
     TERMS: 'Terms & conditions', PRIVACY: 'Privacy policy', RETURNS: 'Returns policy', SHIPPING: 'Shipping policy',

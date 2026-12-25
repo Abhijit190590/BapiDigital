@@ -55,7 +55,7 @@ public class ComplianceService {
         for (String t : PolicyDocument.TYPES) checks.put("Published policy: " + t, legal.current(t).isPresent());
         checks.put("Online payments configured", razorpay.configured());
         checks.put("Live (not test) payment keys", razorpay.configured() && !razorpay.testMode());
-        long missingDisclosures = products.findAll().stream().filter(p -> !Boolean.TRUE.equals(p.getHidden()))
+        long missingDisclosures = products.findVisibleWithoutImages().stream()
                 .filter(p -> !notBlank(p.getCountryOfOrigin()) || !notBlank(p.getManufacturer())).count();
         checks.put("All visible products have origin and manufacturer", missingDisclosures == 0);
 
@@ -67,8 +67,7 @@ public class ComplianceService {
         m.put("productsMissingDisclosures", missingDisclosures);
         m.put("orders30d", recent.size());
         m.put("cancelled30d", recent.stream().filter(o -> "CANCELLED".equals(o.getStatus())).count());
-        m.put("revenue30d", OrderService.round(recent.stream().filter(o -> "PAID".equals(o.getPaymentStatus())
-                || "PARTIALLY_REFUNDED".equals(o.getPaymentStatus())).mapToDouble(o -> o.getTotal() - o.getRefundedAmount()).sum()));
+        m.put("revenue30d", OrderService.round(recent.stream().filter(o -> List.of("PAID", "PARTIALLY_REFUNDED", "REFUND_PENDING").contains(o.getPaymentStatus())).mapToDouble(o -> o.getTotal() - o.getRefundedAmount()).sum()));
         m.put("refunded30d", OrderService.round(recent.stream().mapToDouble(Order::getRefundedAmount).sum()));
         m.put("returnsPending", returns.countByStatus("REQUESTED"));
         m.put("complaints30d", comp.size());

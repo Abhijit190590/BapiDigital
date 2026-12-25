@@ -13,11 +13,14 @@ public interface OrderRepository extends MongoRepository<Order, String> {
     List<Order> findByCustomerIdOrderByCreatedAtDesc(String customerId);
     Optional<Order> findByOrderNumber(String orderNumber);
     Optional<Order> findByRazorpayOrderId(String razorpayOrderId);
+    Optional<Order> findByRazorpayPaymentId(String razorpayPaymentId);
+    Optional<Order> findByCustomerIdAndRequestId(String customerId, String requestId);
+    long countByCustomerIdAndStatusInAndPaymentStatusIn(String customerId, List<String> statuses, List<String> paymentStatuses);
     Page<Order> findAllByOrderByCreatedAtDesc(Pageable p);
     Page<Order> findByStatusOrderByCreatedAtDesc(String status, Pageable p);
     List<Order> findByCreatedAtBetween(LocalDateTime from, LocalDateTime to);
     List<Order> findByStatusAndCreatedAtBefore(String status, LocalDateTime before);
     List<Order> findByAnonymisedFalseAndCreatedAtBefore(LocalDateTime before);
     long countByStatus(String status);
-    long countByInvoiceNumberNotNull();
+    long countByCustomerId(String customerId);
 }

@@ -46,9 +46,14 @@ public class RazorpayClient {
         return post("/v1/orders", Map.of("amount", paise, "currency", "INR", "receipt", receipt)).get("id").asText();
     }
 
-    /** Refunds a captured payment; returns the refund id. */
-    public String refund(String paymentId, double amountRupees) {
-        return post("/v1/payments/" + paymentId + "/refund", Map.of("amount", Math.round(amountRupees * 100))).get("id").asText();
+    /** Razorpay answered and said no, so nothing was done (unlike a timeout, where we cannot know). */
+    public static class Refused extends IllegalStateException {
+        Refused(String message) { super(message); }
+    }
+
+    /** Refunds a captured payment; returns the refund id. The same key sent again does not refund twice. */
+    public String refund(String paymentId, double amountRupees, String key) {
+        return post("/v1/payments/" + paymentId + "/refund", Map.of("amount", Math.round(amountRupees * 100)), "X-Refund-Idempotency", key).get("id").asText();
     }
 
     /** Checkout callback check: HMAC-SHA256(order_id|payment_id, key secret). */
@@ -61,16 +66,18 @@ public class RazorpayClient {
         return !webhookSecret.isBlank() && safeEquals(hmac(webhookSecret, body), signature);
     }
 
-    private JsonNode post(String path, Map<String, Object> body) {
+    private JsonNode post(String path, Map<String, Object> body, String... headers) {
         if (!configured()) throw new IllegalArgumentException("Online payment is not set up yet");
         try {
             String auth = Base64.getEncoder().encodeToString((keyId + ":" + keySecret).getBytes(StandardCharsets.UTF_8));
-            HttpRequest req = HttpRequest.newBuilder(URI.create("https://api.razorpay.com" + path))
+            HttpRequest.Builder b = HttpRequest.newBuilder(URI.create("https://api.razorpay.com" + path))
                     .timeout(Duration.ofSeconds(20))
                     .header("Authorization", "Basic " + auth)
                     .header("Content-Type", "application/json")
-                    .POST(HttpRequest.BodyPublishers.ofString(json.writeValueAsString(body))).build();
-            HttpResponse<String> res = http.send(req, HttpResponse.BodyHandlers.ofString());
+                    .POST(HttpRequest.BodyPublishers.ofString(json.writeValueAsString(body)));
+            if (headers.length > 0) b.headers(headers);
+            HttpResponse<String> res = http.send(b.build(), HttpResponse.BodyHandlers.ofString());
+            if (res.statusCode() / 100 == 4) throw new Refused("Razorpay error " + res.statusCode() + ": " + res.body());
             if (res.statusCode() / 100 != 2) {
                 throw new IllegalStateException("Razorpay error " + res.statusCode() + ": " + res.body());
             }

@@ -20,8 +20,8 @@ public class AdminConfigController {
  
     @PutMapping("/settings")
     public ResponseEntity<?> updateSettings(@RequestBody Map<String, Object> settings) {
-        var saved = configService.updateSiteSettings(settings);
+        configService.updateSiteSettings(settings);
         audit.info("SITE_SETTINGS_UPDATED", null, null);
-        return ResponseEntity.ok(saved);
+        return ResponseEntity.ok(configService.getSiteSettings());
     }
 }
