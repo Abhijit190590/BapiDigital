@@ -37,15 +37,13 @@ Security recommendations
 - Use Render's secret management to store `APP_JWT_SECRET` and DB credentials.
 - Enable HTTPS and CORS only for your frontend domain(s).
 
-## Online payments (Razorpay)
-Set on Render: `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`.
-Start with `rzp_test_` keys. In the Razorpay dashboard add a webhook to
-`https://<backend>/api/payments/webhook` for `payment.captured`, `order.paid`, `payment.failed`, `refund.processed` and `refund.failed`, using the same webhook secret.
-Without keys, online payment is hidden at checkout.
+## Orders and payment
+Every order is collected from the store. Customers pay there, or agree the payment on WhatsApp. There is no online payment, home delivery or return request.
+`RAZORPAY_...` settings on Render are no longer used and can be deleted.
 
 ## First-time setup in the admin dashboard
 1. Business & Legal: fill in legal name, address, GSTIN, contacts and grievance officer (nothing is pre-filled).
-2. Publish the Terms, Privacy, Returns, Shipping, Cancellation and Grievance policies. Have a lawyer review the text.
+2. Add the pickup address and hours. Publish the Terms, Privacy, Damaged items, Pickup, Cancellation and Grievance policies. Have a lawyer review the text.
 3. Add country of origin and manufacturer to each product.
 4. Create staff accounts (Manager / Support) under Staff & Roles.
 5. Check the Compliance page for anything still missing.
@@ -53,5 +51,5 @@ Without keys, online payment is hidden at checkout.
 The account in `APP_ADMIN_DEFAULT_USERNAME` is the Owner. Everyone else is a Manager or Support, and the Owner can delete them under Staff & Roles.
 
 ## Tests
-`mvn test` in `backend/` runs the tests. The order, payment, stock and return tests need a MongoDB server and are skipped without one.
+`mvn test` in `backend/` runs the tests. The order and stock tests need a MongoDB server and are skipped without one.
 To run them, set `TEST_MONGODB_URI` (for example `mongodb://127.0.0.1:27017`). They create their own `bapidigital_autotest_...` database and delete it at the end. Never point this at the live server.

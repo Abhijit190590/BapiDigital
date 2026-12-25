@@ -180,9 +180,9 @@ blockquote + .timeline, .timeline + .reply, blockquote + .reply { margin-top: 20
 /* ---------- Status ---------- */
 .pill { display: inline-block; padding: 3px 9px; border-radius: 99px; font: 500 .76rem/1.45 var(--mono); white-space: nowrap; background: color-mix(in srgb, var(--text-main) 12%, var(--bg-main)); color: var(--text-main); }
 .pill.lemon { background: var(--lemon); color: var(--on-lemon); }
-.pill.good, .s-DELIVERED, .s-PICKED_UP, .s-RESOLVED, .s-REFUNDED, .s-REPLACED, .s-CLOSED { background: var(--good-bg); color: var(--good-ink); }
-.pill.warn, .s-SHIPPED, .s-OUT_FOR_DELIVERY, .s-READY_FOR_PICKUP, .s-RECEIVED, .s-PENDING_PAYMENT { background: var(--warn-bg); color: var(--warn-ink); }
-.pill.bad, .s-CANCELLED, .s-REJECTED { background: var(--bad-bg); color: var(--bad-ink); }
+.pill.good, .s-DELIVERED, .s-PICKED_UP, .s-RESOLVED, .s-CLOSED { background: var(--good-bg); color: var(--good-ink); }
+.pill.warn, .s-SHIPPED, .s-OUT_FOR_DELIVERY, .s-READY_FOR_PICKUP { background: var(--warn-bg); color: var(--warn-ink); }
+.pill.bad, .s-CANCELLED { background: var(--bad-bg); color: var(--bad-ink); }
 .s-PLACED, .s-REQUESTED, .s-OPEN { background: var(--lemon); color: var(--on-lemon); }
 .s-CONFIRMED, .s-PACKED, .s-ACKNOWLEDGED, .s-APPROVED, .s-IN_PROGRESS { background: var(--info-bg); color: var(--info-ink); }
 

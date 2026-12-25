@@ -3,8 +3,6 @@ package com.bapidigital.controller;
 import com.bapidigital.model.Order;
 import com.bapidigital.service.LegalService;
 import com.bapidigital.service.OrderService;
-import com.bapidigital.service.RazorpayClient;
-import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.security.Principal;
@@ -12,17 +10,15 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/** Customer orders and payments. Staff order management is in AdminOpsController. */
+/** Customer orders. Staff order management is in AdminOpsController. */
 @RestController
 public class OrderController {
 
     private final OrderService orders;
-    private final RazorpayClient razorpay;
     private final LegalService legal;
 
-    public OrderController(OrderService orders, RazorpayClient razorpay, LegalService legal) {
+    public OrderController(OrderService orders, LegalService legal) {
         this.orders = orders;
-        this.razorpay = razorpay;
         this.legal = legal;
     }
 
@@ -31,17 +27,9 @@ public class OrderController {
     public Map<String, Object> options() {
         var b = legal.info();
         Map<String, Object> m = new LinkedHashMap<>();
-        m.put("online", b.isOnlinePaymentEnabled() && razorpay.configured());
-        m.put("razorpayKeyId", razorpay.configured() ? razorpay.keyId() : "");
-        m.put("testMode", razorpay.testMode());
-        m.put("cod", b.isCodEnabled());
         m.put("whatsapp", b.isWhatsappOrderEnabled());
-        m.put("pickup", b.isPickupEnabled());
         m.put("pickupAddress", b.getPickupAddress() == null ? "" : b.getPickupAddress());
         m.put("pickupHours", b.getPickupHours() == null ? "" : b.getPickupHours());
-        m.put("shippingFee", b.getShippingFee() == null ? 0 : b.getShippingFee());
-        m.put("freeShippingAbove", b.getFreeShippingAbove());
-        m.put("returnWindowDays", b.getReturnWindowDays());
         return m;
     }
 
@@ -65,21 +53,9 @@ public class OrderController {
         return forCustomer(orders.cancelByCustomer(p.getName(), number, body == null ? null : body.get("reason")));
     }
 
-    @PostMapping("/api/payments/verify")
-    public Order verify(@RequestBody Map<String, String> b, Principal p) {
-        return forCustomer(orders.verifyPayment(p.getName(), b.get("orderNumber"), b.get("razorpay_order_id"),
-                b.get("razorpay_payment_id"), b.get("razorpay_signature")));
-    }
-
     /** Staff usernames are half of a staff login, so customers do not get them. The change is only in the reply. */
     private static Order forCustomer(Order o) {
         OrderService.hideStaff(o.getHistory());
         return o;
-    }
-
-    @PostMapping("/api/payments/webhook")
-    public ResponseEntity<?> webhook(@RequestBody String body, @RequestHeader(value = "X-Razorpay-Signature", required = false) String sig) {
-        orders.webhook(body, sig);
-        return ResponseEntity.ok(Map.of("ok", true));
     }
 }

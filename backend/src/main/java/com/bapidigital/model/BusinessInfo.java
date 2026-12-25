@@ -41,14 +41,8 @@ public class BusinessInfo {
     private String boardComplaintUrl;
 
     // Store rules
-    private Integer returnWindowDays = 7;
-    private Double shippingFee = 0.0;
-    private Double freeShippingAbove;
-    private boolean pickupEnabled = true;
     private String pickupAddress;
     private String pickupHours;
-    private boolean onlinePaymentEnabled = true;
-    private boolean codEnabled = false;
     private boolean whatsappOrderEnabled = true;
     /** Days to keep closed orders before personal details are anonymised (tax law usually needs years). */
     private Integer orderRetentionDays = 2920;

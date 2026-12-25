@@ -12,8 +12,8 @@ import java.util.NoSuchElementException;
 import java.util.function.Consumer;
 
 /**
- * Saves an order only if nobody changed it since it was read. Without this, two simultaneous cancels, refunds or
- * payment messages would each act on the same old copy (and refund twice).
+ * Saves an order only if nobody changed it since it was read. Without this, two simultaneous changes would each
+ * act on the same old copy (and put the stock back twice).
  */
 @Component
 public class OrderStore {

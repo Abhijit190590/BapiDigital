@@ -23,12 +23,11 @@
         ${o.items.map((i, k) => `<tr><td>${k + 1}</td><td>${escapeHtml(i.name)}</td><td>${escapeHtml(i.hsnCode || '')}</td><td class="num">${i.quantity}</td>
           <td class="num">${formatPrice(i.unitPrice)}</td><td>${formatPrice(i.lineTotal)}</td></tr>`).join('')}
       </tbody><tfoot>
-        <tr><td colspan="5">Subtotal</td><td>${formatPrice(o.subtotal)}</td></tr>
-        <tr><td colspan="5">Delivery</td><td>${formatPrice(o.shippingFee)}</td></tr>
+        ${o.shippingFee ? `<tr><td colspan="5">Subtotal</td><td>${formatPrice(o.subtotal)}</td></tr>
+        <tr><td colspan="5">Delivery</td><td>${formatPrice(o.shippingFee)}</td></tr>` : ''}
         <tr class="total"><td colspan="5">Total</td><td>${formatPrice(o.total)}</td></tr>
-        ${o.refundedAmount ? `<tr><td colspan="5">Refunded</td><td>−${formatPrice(o.refundedAmount)}</td></tr>` : ''}
       </tfoot></table>
-      <p>Payment: ${escapeHtml(o.paymentMethod)} — ${escapeHtml(o.paymentStatus)}</p>
+      <p>Payment: ${escapeHtml(OrderView.METHOD[o.paymentMethod] || o.paymentMethod)}, ${escapeHtml(OrderView.PAY[o.paymentStatus] || o.paymentStatus).toLowerCase()}</p>
       <p class="note">The total is the full amount payable. This is a computer-generated invoice and needs no signature.
         For help, see ${escapeHtml(location.origin)}/grievance.html</p>`;
   } catch (e) {

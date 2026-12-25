@@ -467,8 +467,7 @@
     const val = (id) => document.getElementById(id).value.trim();
     const product = { name, price, salePrice, stock, category, description, featured,
       brand: val('prodBrand'), manufacturer: val('prodManufacturer'), countryOfOrigin: val('prodOrigin'),
-      warranty: val('prodWarranty'), hsnCode: val('prodHsn'), specifications: val('prodSpecs'),
-      returnable: document.getElementById('prodReturnable').checked };
+      warranty: val('prodWarranty'), hsnCode: val('prodHsn'), specifications: val('prodSpecs') };
     // Always send current uploadedImages state (even if empty to clear images)
     product.images = uploadedImages;
     if (id) product.stockWas = openedStock; // units sold while the form was open stay sold
@@ -514,7 +513,6 @@
       document.getElementById('prodStock').value = product.stock ?? '';
       [['prodBrand', 'brand'], ['prodManufacturer', 'manufacturer'], ['prodOrigin', 'countryOfOrigin'], ['prodWarranty', 'warranty'],
         ['prodHsn', 'hsnCode'], ['prodSpecs', 'specifications']].forEach(([id, k]) => { document.getElementById(id).value = product[k] || ''; });
-      document.getElementById('prodReturnable').checked = product.returnable !== false;
       uploadedImages = [...(product.images || [])];
       openedStock = product.stock ?? null;
       renderImagePreviews();
@@ -553,7 +551,6 @@
     document.getElementById('prodDesc').value = '';
     document.getElementById('prodFeatured').checked = false;
     ['prodBrand', 'prodManufacturer', 'prodOrigin', 'prodWarranty', 'prodHsn', 'prodSpecs'].forEach(id => { document.getElementById(id).value = ''; });
-    document.getElementById('prodReturnable').checked = true;
     document.getElementById('prodSalePrice').value = '';
     document.getElementById('prodStock').value = '';
     uploadedImages = [];

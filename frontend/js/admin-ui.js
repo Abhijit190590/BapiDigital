@@ -8,7 +8,6 @@
     privacy: '<path d="M6 11h12v9.5H6z"/><path d="M8.5 11V7.5a3.5 3.5 0 0 1 7 0V11M12 14.5v2.5"/>',
     dashboard: '<path d="M4 4h7v9H4zM13 4h7v5h-7zM13 11h7v9h-7zM4 15h7v5H4z"/>',
     orders: '<path d="M6 3.5h12V21l-3-1.8L12 21l-3-1.8L6 21V3.5Z"/><path d="M9 8h6M9 12h6"/>',
-    returns: '<path d="M4 9h11a5 5 0 0 1 0 10h-5"/><path d="M8 5 4 9l4 4"/>',
     complaints: '<path d="M4 5h16v11.5H11L6.5 20v-3.5H4V5Z"/><path d="M12 8v3.5M12 13.8v.1"/>',
     customers: '<circle cx="9" cy="8.5" r="3.5"/><path d="M2.5 20c.7-3.7 3.2-5.2 6.5-5.2s5.8 1.5 6.5 5.2M15.5 5.3a3.5 3.5 0 0 1 0 6.4M18 15.2c2 .8 3.1 2.4 3.5 4.8"/>',
     products: '<path d="m12 3 8 4.3v9.4L12 21l-8-4.3V7.3L12 3Z"/><path d="m4 7.3 8 4.4 8-4.4M12 11.7V21"/>',
@@ -46,11 +45,11 @@
 
   // Stored codes (ORDER_PLACED) shown the way people say them
   const LABELS = {
-    PENDING_PAYMENT: 'Awaiting payment', PLACED: 'New', CONFIRMED: 'Confirmed', PACKED: 'Packed', SHIPPED: 'Shipped',
-    OUT_FOR_DELIVERY: 'Out for delivery', READY_FOR_PICKUP: 'Ready for pickup', DELIVERED: 'Delivered', PICKED_UP: 'Collected', RETURNED_TO_STORE: 'Came back to the store', REFUND_PENDING: 'Refund not finished', CANCELLED: 'Cancelled',
-    COD: 'Cash on delivery', ONLINE: 'Online', WHATSAPP: 'WhatsApp',
-    PENDING: 'Not paid', PAID: 'Paid', FAILED: 'Payment failed', REFUNDED: 'Refunded', PARTIALLY_REFUNDED: 'Partly refunded',
-    TERMS: 'Terms & conditions', PRIVACY: 'Privacy policy', RETURNS: 'Returns policy', SHIPPING: 'Shipping policy',
+    PLACED: 'New', CONFIRMED: 'Confirmed', PACKED: 'Packed', SHIPPED: 'Shipped',
+    OUT_FOR_DELIVERY: 'Out for delivery', READY_FOR_PICKUP: 'Ready for pickup', DELIVERED: 'Delivered', PICKED_UP: 'Collected', RETURNED_TO_STORE: 'Came back to the store', CANCELLED: 'Cancelled',
+    STORE: 'Pay at the store', COD: 'Cash', WHATSAPP: 'WhatsApp',
+    PENDING: 'Not paid', PAID: 'Paid', DAMAGED: 'Damaged or wrong item', PICKUP: 'Store pickup',
+    TERMS: 'Terms & conditions', PRIVACY: 'Privacy policy', RETURNS: 'Damaged items policy', SHIPPING: 'Store pickup policy',
     CANCELLATION: 'Cancellation policy', GRIEVANCE: 'Grievance policy',
   };
   const label = (code) => {

@@ -32,23 +32,16 @@ public class Order {
     private double shippingFee;
     private double total;
 
-    /** DELIVERY or PICKUP (collect from the store). */
+    /** PICKUP (collect from the store). Orders from before delivery ended may say DELIVERY and have an address, fee and courier. */
     private String fulfilment;
     private Customer.Address shippingAddress;
 
-    /** ONLINE (Razorpay), COD (cash on delivery / pay at store) or WHATSAPP. */
+    /** STORE (pay when collecting) or WHATSAPP. Older orders may say COD. */
     private String paymentMethod;
-    /** PENDING, PAID, FAILED, REFUND_PENDING (not finished, or it failed and staff must retry), REFUNDED, PARTIALLY_REFUNDED */
+    /** PENDING or PAID */
     private String paymentStatus = "PENDING";
-    @Indexed
-    private String razorpayOrderId;
-    @Indexed
-    private String razorpayPaymentId;
-    /** Money really sent back so far. Refunds still under way are only in the list below. */
-    private double refundedAmount;
-    private List<Refund> refunds = new ArrayList<>();
 
-    /** See OrderService.STATUSES. */
+    /** See OrderService.NEXT. */
     @Indexed
     private String status;
     private List<StatusEvent> history = new ArrayList<>();
@@ -83,21 +76,6 @@ public class Order {
         private double unitPrice;
         private int quantity;
         private double lineTotal;
-        /** Units in a return request that was not rejected. */
-        private int returning;
-    }
-
-    /** One refund. The key makes a repeated request to Razorpay count once. */
-    @Data
-    public static class Refund {
-        @com.fasterxml.jackson.annotation.JsonIgnore
-        private String key;
-        private double amount;
-        private String reason;
-        /** PENDING, DONE or FAILED */
-        private String status = "PENDING";
-        private String gatewayId;
-        private LocalDateTime at = LocalDateTime.now();
     }
 
     @Data

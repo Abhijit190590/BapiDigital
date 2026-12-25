@@ -1,4 +1,4 @@
-/** Customer account: sign in / register, orders, returns, profile, privacy rights, security. */
+/** Customer account: sign in / register, orders, complaints, profile, privacy rights, security. */
 (function () {
   const $ = (id) => document.getElementById(id);
   const V = window.OrderView;
@@ -72,28 +72,22 @@
           <td>${V.pill(o.status)}</td></tr>`).join('')}</tbody></table>`;
     },
     async support() {
-      const [rets, comps] = await Promise.all([API.account.returns(), API.account.complaints()]);
-      const r = rets.map(x => `<tr><td>${escapeHtml(x.number)}</td><td><a href="order.html?n=${encodeURIComponent(x.orderNumber)}">${escapeHtml(x.orderNumber)}</a></td>
-        <td>${x.type === 'RETURN' ? 'Refund' : 'Replacement'}</td><td>${formatPrice(x.refundAmount)}</td><td>${V.pill(x.status, V.RET)}</td></tr>`).join('');
+      const comps = await API.account.complaints();
       const c = comps.map(x => `<tr><td>${escapeHtml(x.ticket)}</td><td>${escapeHtml(x.subject)}</td><td>${V.date(x.createdAt)}</td>
         <td><span class="status-pill s-${escapeHtml(x.status)}">${escapeHtml(x.status)}</span></td>
         <td>${x.replies.length ? escapeHtml(x.replies[x.replies.length - 1].message) : '—'}</td></tr>`).join('');
-      return `<h2>Returns &amp; replacements</h2>${r ? `<table class="data-table"><thead><tr><th>Request</th><th>Order</th><th>Type</th><th>Amount</th><th>Status</th></tr></thead><tbody>${r}</tbody></table>`
-          : '<p class="muted">No return requests. Open a delivered order to request a return.</p>'}
-        <h2>Complaints</h2>${c ? `<table class="data-table"><thead><tr><th>Ticket</th><th>Subject</th><th>Filed</th><th>Status</th><th>Latest reply</th></tr></thead><tbody>${c}</tbody></table>`
+      return `<h2>Complaints</h2>${c ? `<table class="data-table"><thead><tr><th>Ticket</th><th>Subject</th><th>Filed</th><th>Status</th><th>Latest reply</th></tr></thead><tbody>${c}</tbody></table>`
           : '<p class="muted">No complaints.</p>'}
         <a class="btn btn-outline" href="grievance.html">File a complaint</a>`;
     },
     async profile() {
-      const a = (me.addresses || [])[0] || {};
+      const saved = (me.addresses || []).length;
       const f = (id, label, v, extra = '') => `<div class="form-field"><label for="${id}">${label}</label><input id="${id}" value="${escapeHtml(v || '')}" ${extra}></div>`;
       return `<form id="profileForm" class="form-grid two-col">
         ${f('pName', 'Full name', me.name, 'maxlength="80" autocomplete="name"')}
         ${f('pEmail', 'Email', me.email, 'disabled')}
         ${f('pPhone', 'Mobile', me.phone, 'type="tel" maxlength="15"')}
-        <h3 class="full">Default delivery address</h3>
-        ${f('pLine1', 'House / street', a.line1)}${f('pLine2', 'Area / landmark', a.line2)}
-        ${f('pCity', 'City', a.city)}${f('pState', 'State', a.state)}${f('pPin', 'PIN code', a.pincode, 'inputmode="numeric" maxlength="6"')}
+        ${saved ? '<p class="full muted">We no longer deliver, so your saved address is not needed. <button class="link-btn" type="button" data-do="forgetAddress">Remove saved address</button></p>' : ''}
         <div class="full"><button class="btn btn-primary" type="submit">Save changes</button></div></form>
         <h2>Change email</h2><form id="emailForm" class="form-grid two-col">
           <div class="form-field"><label for="eNew">New email</label><input id="eNew" type="email" autocomplete="email" maxlength="120" required></div>
@@ -114,7 +108,7 @@
         <h3>Who it is shared with</h3>
         <table class="data-table"><thead><tr><th>Who</th><th>Why</th><th>Data</th></tr></thead><tbody>${s.sharedWith.map(p => `<tr><td><strong>${escapeHtml(p.name)}</strong></td><td>${escapeHtml(p.purpose)}</td><td>${escapeHtml(p.data)}</td></tr>`).join('')}</tbody></table>
         <h2>Your data</h2>
-        <p>Download a copy of everything we hold about you: account, addresses, consents, orders, returns and complaints.</p>
+        <p>Download a copy of everything we hold about you: account, consents, orders and complaints.</p>
         <button class="btn btn-outline" data-do="export">Download my data</button>
         <p>To correct your details use <a href="#profile" data-tab-link="profile">Profile</a>.</p>
         <p>Questions or complaints about your data: ${s.contact.email || s.contact.phone ? PrivacyNotice.contactHtml(s.contact) + ', or ' : ''}<a href="grievance.html?about=PRIVACY">write to us</a>. We reply within 30 days.</p>
@@ -168,6 +162,7 @@
         if (!confirm('Request deletion of your account? You can cancel during the grace period.')) return;
         me = await API.account.requestDeletion(false); openTab('privacy');
       }
+      if (what === 'forgetAddress') { me = await API.account.update({ name: me.name, phone: me.phone, addresses: [] }); showToast('Address removed'); openTab('profile'); }
       if (what === 'unnominate') { me = await API.account.saveNominee({}); showToast('Removed'); openTab('privacy'); }
       if (what === 'undelete') { me = await API.account.requestDeletion(true); openTab('privacy'); }
       if (what === 'logoutAll') { await API.account.logoutAll(); location.reload(); }
@@ -209,11 +204,7 @@
       try {
         if (e.target.id === 'profileForm') {
           const v = (id) => $(id).value.trim();
-          const addr = { label: 'Home', name: v('pName'), phone: v('pPhone'), line1: v('pLine1'), line2: v('pLine2'),
-            city: v('pCity'), state: v('pState'), pincode: v('pPin') };
-          const hasAddr = addr.line1 || addr.city || addr.pincode;
-          me = await API.account.update({ name: v('pName'), phone: v('pPhone'),
-            addresses: hasAddr ? [addr, ...(me.addresses || []).slice(1)] : (me.addresses || []) });
+          me = await API.account.update({ name: v('pName'), phone: v('pPhone') });
           showToast('Profile saved');
         }
         if (e.target.id === 'emailForm') {

@@ -14,7 +14,7 @@ import java.util.*;
 public class LegalService {
 
     /** Raise this when the text in frontend/js/notice.js changes: customers are then shown the notice again. */
-    public static final int NOTICE_VERSION = 1;
+    public static final int NOTICE_VERSION = 2;
 
     private final BusinessInfoRepository infoRepo;
     private final PolicyRepository policyRepo;
@@ -59,27 +59,16 @@ public class LegalService {
             throw new IllegalArgumentException("GSTIN does not look valid (15 characters, e.g. 19ABCDE1234F1Z5)");
         }
         if (in.getGstin() != null) in.setGstin(in.getGstin().trim().toUpperCase());
-        ProductService.checkMoney(in.getShippingFee(), "Shipping fee");
-        ProductService.checkMoney(in.getFreeShippingAbove(), "Free shipping threshold");
-        nonNegative(in.getShippingFee(), "Shipping fee");
-        nonNegative(in.getFreeShippingAbove(), "Free shipping threshold");
-        range(in.getReturnWindowDays(), 0, 90, "Return window");
         range(in.getOrderRetentionDays(), 365, 3650, "Order retention");
         range(in.getAuditRetentionDays(), 365, 3650, "Audit log retention"); // rule 8(3): at least one year
         range(in.getComplaintRetentionDays(), 365, 3650, "Complaint retention");
         range(in.getInactiveAccountDays(), 365, 3650, "Unused account period");
         range(in.getDeletionGraceDays(), 0, 30, "Deletion grace period");
-        if (!in.isOnlinePaymentEnabled() && !in.isCodEnabled() && !in.isWhatsappOrderEnabled())
-            throw new IllegalArgumentException("Enable at least one way to order");
         in.setId("main");
         in.setUpdatedAt(LocalDateTime.now());
         in.setUpdatedBy(by);
         audit.info("BUSINESS_INFO_UPDATED", "main", null);
         return infoRepo.save(in);
-    }
-
-    private static void nonNegative(Double v, String what) {
-        if (v != null && (v < 0 || v > 100000)) throw new IllegalArgumentException(what + " must be between 0 and 100000");
     }
 
     private static void range(Integer v, int min, int max, String what) {

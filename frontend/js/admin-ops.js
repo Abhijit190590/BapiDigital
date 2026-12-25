@@ -1,5 +1,5 @@
 /**
- * Bapi Digital admin: overview, orders, returns, complaints, customers, business & legal, staff, security, compliance.
+ * Bapi Digital admin: overview, orders, complaints, customers, business & legal, staff, security, compliance.
  * Sections are shown or hidden by role (OWNER / MANAGER / SUPPORT); the server enforces the same rules.
  */
 (function () {
@@ -10,8 +10,9 @@
   window.AdminRole = { role, canEditCatalog: () => role === 'OWNER' || role === 'MANAGER', isOwner: () => role === 'OWNER' };
 
   const $ = (id) => document.getElementById(id);
-  const ORDER_STATUSES = ['PENDING_PAYMENT', 'PLACED', 'CONFIRMED', 'PACKED', 'SHIPPED', 'OUT_FOR_DELIVERY', 'READY_FOR_PICKUP', 'DELIVERED', 'PICKED_UP', 'RETURNED_TO_STORE', 'CANCELLED'];
-  const NEXT = { PENDING_PAYMENT: ['CANCELLED'], PLACED: ['CONFIRMED', 'CANCELLED'], CONFIRMED: ['PACKED', 'CANCELLED'],
+  const ORDER_STATUSES = ['PLACED', 'CONFIRMED', 'PACKED', 'READY_FOR_PICKUP', 'PICKED_UP', 'CANCELLED'];
+  // The delivery steps only finish orders from before every order was collected from the store
+  const NEXT = { PLACED: ['CONFIRMED', 'CANCELLED'], CONFIRMED: ['PACKED', 'CANCELLED'],
     PACKED: ['SHIPPED', 'READY_FOR_PICKUP', 'CANCELLED'], SHIPPED: ['OUT_FOR_DELIVERY', 'DELIVERED', 'RETURNED_TO_STORE'], OUT_FOR_DELIVERY: ['DELIVERED', 'RETURNED_TO_STORE'],
     RETURNED_TO_STORE: ['SHIPPED', 'CANCELLED'],
     READY_FOR_PICKUP: ['PICKED_UP', 'CANCELLED'] };
@@ -39,18 +40,18 @@
 
   /** Work waiting for someone; also drives the numbers in the menu. */
   async function waiting() {
-    const [placed, confirmed, packed, returns, complaints] = await Promise.all([
-      API.admin.orderCount('PLACED'), API.admin.orderCount('CONFIRMED'), API.admin.orderCount('PACKED'), API.admin.returns(), API.admin.complaints()]);
-    const w = { placed, packing: confirmed + packed, returns: returns.filter(r => r.status === 'REQUESTED').length, complaints: complaints.filter(isOpenComplaint).length };
-    setCount('countOrders', w.placed); setCount('countReturns', w.returns); setCount('countComplaints', w.complaints);
+    const [placed, confirmed, packed, ready, complaints] = await Promise.all([
+      API.admin.orderCount('PLACED'), API.admin.orderCount('CONFIRMED'), API.admin.orderCount('PACKED'), API.admin.orderCount('READY_FOR_PICKUP'), API.admin.complaints()]);
+    const w = { placed, packing: confirmed + packed, ready, complaints: complaints.filter(isOpenComplaint).length };
+    setCount('countOrders', w.placed); setCount('countComplaints', w.complaints);
     return w;
   }
   const refreshCounts = () => waiting().catch(() => { /* the numbers are a convenience */ });
 
   const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
   function summary(w) {
-    const parts = [w.placed && plural(w.placed, 'new order to confirm', 'new orders to confirm'), w.packing && `${w.packing} to pack or send`,
-      w.returns && plural(w.returns, 'return to review', 'returns to review'), w.complaints && plural(w.complaints, 'open complaint', 'open complaints')].filter(Boolean);
+    const parts = [w.placed && plural(w.placed, 'new order to confirm', 'new orders to confirm'), w.packing && `${w.packing} to get ready`,
+      w.ready && `${w.ready} waiting to be collected`, w.complaints && plural(w.complaints, 'open complaint', 'open complaints')].filter(Boolean);
     if (!parts.length) return 'Nothing is waiting for you right now.';
     return `You have ${parts.length > 1 ? parts.slice(0, -1).join(', ') + ' and ' + parts[parts.length - 1] : parts[0]}.`;
   }
@@ -89,11 +90,10 @@
       <table class="sr-only"><caption>Visitors in the last 14 days</caption><tr><th>Day</th><th>Visitors</th></tr>${v.days.map(d => `<tr><td>${short(d.day)}</td><td>${d.visitors}</td></tr>`).join('')}</table></div>`;
   }
 
-  const orderRows = (list) => `<div class="table-wrap"><table class="admin-table"><thead><tr><th>Order</th><th>Customer</th><th>Delivery</th><th>Payment</th>
+  const orderRows = (list) => `<div class="table-wrap"><table class="admin-table"><thead><tr><th>Order</th><th>Customer</th><th>Payment</th>
     <th class="num">Total</th><th>Status</th></tr></thead><tbody>${list.map(o => `<tr class="row-link" data-order="${escapeHtml(o.orderNumber)}">
       <td><button class="link-btn">${escapeHtml(o.orderNumber)}</button><small>${date(o.createdAt)}</small></td>
       <td>${escapeHtml(o.customerName || '—')}<small>${escapeHtml(o.customerPhone || '')}</small></td>
-      <td>${o.fulfilment === 'PICKUP' ? 'Store pickup' : 'Delivery'}</td>
       <td>${escapeHtml(label(o.paymentMethod))}<small>${escapeHtml(label(o.paymentStatus))}</small></td>
       <td class="num">${formatPrice(o.total)}</td><td>${pill(o.status)}</td></tr>`).join('')}</tbody></table></div>`;
 
@@ -111,11 +111,11 @@
       const todo = checks.filter(([, ok]) => !ok);
       const stock = [[stats.outOfStock, 'out of stock', 'out'], [stats.lowStock, 'running low', 'low']].filter(([n]) => n > 0);
       box.innerHTML = head(today, hello, summary(w), manage ? `<button class="btn btn-primary" data-new-product>${icon('plus')}Add product</button>` : '') + `
-        <div class="tiles">${tile(w.placed, 'New orders', 'orders', 'data-status="PLACED"')}${tile(w.packing, 'To pack or send', 'orders')}
-          ${tile(w.returns, 'Returns to review', 'returns')}${tile(w.complaints, 'Open complaints', 'complaints')}</div>
+        <div class="tiles">${tile(w.placed, 'New orders', 'orders', 'data-status="PLACED"')}${tile(w.packing, 'To get ready', 'orders')}
+          ${tile(w.ready, 'Waiting to be collected', 'orders', 'data-status="READY_FOR_PICKUP"')}${tile(w.complaints, 'Open complaints', 'complaints')}</div>
         <div class="overview-grid">${ordersChart(page)}
           <div class="card"><h2>${report ? 'Last 30 days' : 'Store'}</h2><dl class="facts">
-            ${report ? `<div><dt>Money received</dt><dd>${formatPrice(report.revenue30d)}</dd></div><div><dt>Refunded</dt><dd>${formatPrice(report.refunded30d)}</dd></div>
+            ${report ? `<div><dt>Money received</dt><dd>${formatPrice(report.revenue30d)}</dd></div>
               <div><dt>Orders</dt><dd>${report.orders30d}</dd></div><div><dt>Cancelled</dt><dd>${report.cancelled30d}</dd></div>` : ''}
             <div><dt>Products</dt><dd>${stats.totalProducts}</dd></div></dl>
             ${stock.map(([n, text, f]) => `<button class="note-link" data-goto="products" data-stock="${f}"><span>${plural(n, 'product', 'products')} ${text}</span>${icon('next')}</button>`).join('')}
@@ -159,17 +159,14 @@
       const o = await API.admin.order(num);
       const a = o.shippingAddress, pickup = o.fulfilment === 'PICKUP';
       const next = (NEXT[o.status] || []).filter(s => pickup
-        ? !['SHIPPED', 'OUT_FOR_DELIVERY', 'DELIVERED'].includes(s) : !['READY_FOR_PICKUP', 'PICKED_UP'].includes(s))
-        // Cancelling a paid order sends money back, which support staff may not do
-        .filter(s => !(s === 'CANCELLED' && role === 'SUPPORT' && o.razorpayPaymentId));
-      const waiting = (o.refunds || []).filter(r => r.status !== 'DONE');
+        ? !['SHIPPED', 'OUT_FOR_DELIVERY', 'DELIVERED'].includes(s) : !['READY_FOR_PICKUP', 'PICKED_UP'].includes(s));
       box.innerHTML = head('Order', o.orderNumber, `Placed ${date(o.createdAt)}`, `<button class="btn btn-outline" id="back">${icon('back')}All orders</button>`) +
         `<div class="form-columns"><div>
           <div class="card"><div class="card-head"><h2>Items</h2>${pill(o.status)}</div>
             <table class="line-items"><thead class="sr-only"><tr><th>Item</th><th>Quantity</th><th>Amount</th></tr></thead><tbody>
               ${o.items.map(i => `<tr><td>${escapeHtml(i.name)}<small>${formatPrice(i.unitPrice)} each</small></td><td class="num">× ${i.quantity}</td><td class="num">${formatPrice(i.lineTotal)}</td></tr>`).join('')}</tbody></table>
-            <dl class="facts"><div><dt>Subtotal</dt><dd>${formatPrice(o.subtotal)}</dd></div><div><dt>Delivery</dt><dd>${o.shippingFee ? formatPrice(o.shippingFee) : 'Free'}</dd></div>
-              <div class="total"><dt>Total</dt><dd>${formatPrice(o.total)}</dd></div>${o.refundedAmount ? `<div><dt>Refunded</dt><dd>${formatPrice(o.refundedAmount)}</dd></div>` : ''}</dl></div>
+            <dl class="facts">${o.shippingFee ? `<div><dt>Subtotal</dt><dd>${formatPrice(o.subtotal)}</dd></div><div><dt>Delivery</dt><dd>${formatPrice(o.shippingFee)}</dd></div>` : ''}
+              <div class="total"><dt>Total</dt><dd>${formatPrice(o.total)}</dd></div></dl></div>
           <div class="card"><h2>History</h2><ol class="timeline">${[...o.history].reverse().map(h => `<li><strong>${escapeHtml(label(h.status))}</strong>
             ${h.note ? `<p>${escapeHtml(h.note)}</p>` : ''}<small>${date(h.at)}${h.by ? ' by ' + escapeHtml(h.by) : ''}</small></li>`).join('')}</ol></div></div>
         <div>
@@ -185,19 +182,9 @@
           <div class="card"><h2>${pickup ? 'Store pickup' : 'Delivery'}</h2><p>${pickup ? 'The customer collects this order from the store.'
             : a ? escapeHtml([a.name, a.line1, a.line2, a.city, a.state, a.pincode].filter(Boolean).join(', ')) : 'No address on this order.'}</p>
             ${o.trackingNumber ? `<p class="mono">${escapeHtml(o.courier || 'Courier')}: ${escapeHtml(o.trackingNumber)}</p>` : ''}</div>
-          <div class="card"><h2>Payment</h2><p>${escapeHtml(label(o.paymentMethod))}<br><span class="muted">${escapeHtml(label(o.paymentStatus))}</span></p>
-            ${waiting.length ? `<p class="ops-error" role="alert">${formatPrice(waiting.reduce((n, r) => n + r.amount, 0))} has not been refunded yet${waiting.some(r => r.status === 'FAILED') ? ': Razorpay did not accept it' : ''}.</p>
-              ${AdminRole.canEditCatalog() ? '<button class="btn btn-outline btn-sm" type="button" id="retryRefund">Try the refund again</button>' : ''}` : ''}</div>
+          <div class="card"><h2>Payment</h2><p>${escapeHtml(label(o.paymentMethod))}<br><span class="muted">${escapeHtml(label(o.paymentStatus))}</span></p></div>
         </div></div>`;
       $('back').onclick = () => orders(box);
-      if ($('retryRefund')) $('retryRefund').onclick = async (e) => {
-        e.target.disabled = true;
-        try {
-          const r = await API.admin.retryRefund(num);
-          if (r.paymentStatus === 'REFUND_PENDING') showToast('Razorpay did not accept the refund. Check it in the Razorpay dashboard.', 'error'); else showToast('Refund sent');
-          orderDetail(box, num);
-        } catch (x) { showToast(x.message, 'error'); e.target.disabled = false; }
-      };
       if (!next.length) return;
       const showShip = () => { $('shipFields').hidden = $('nextSt').value !== 'SHIPPED'; };
       $('nextSt').onchange = showShip;
@@ -205,7 +192,7 @@
       $('stForm').onsubmit = async (e) => {
         e.preventDefault();
         const status = $('nextSt').value;
-        if (status === 'CANCELLED' && !await ask({ title: 'Cancel this order?', text: o.razorpayPaymentId ? `A cancelled order cannot be reopened. ${formatPrice(o.total - o.refundedAmount)} is sent back to the customer.` : 'A cancelled order cannot be reopened.', confirm: 'Cancel order', danger: true })) return;
+        if (status === 'CANCELLED' && !await ask({ title: 'Cancel this order?', text: 'A cancelled order cannot be reopened.', confirm: 'Cancel order', danger: true })) return;
         $('stSave').disabled = true;
         try {
           await API.admin.setOrderStatus(num, { status, courier: $('courier').value, trackingNumber: $('trk').value, note: $('stNote').value });
@@ -215,35 +202,6 @@
         } catch (x) { showToast(x.message, 'error'); $('stSave').disabled = false; }
       };
     } catch (e) { err(box, e); }
-  }
-
-  // ---------- Returns ----------
-  const RNEXT = { REQUESTED: ['APPROVED', 'REJECTED'], APPROVED: ['RECEIVED', 'REJECTED'], RECEIVED: ['REFUNDED', 'REPLACED'] };
-  const RVERB = { APPROVED: 'Approve', REJECTED: 'Reject', RECEIVED: 'Mark as received', REFUNDED: 'Refund', REPLACED: 'Mark as replaced' };
-  async function returns(box) {
-    box.innerHTML = head('Sales', 'Returns', 'Approve a request, mark the item as received, then refund or replace it.') + `<div id="rList">${loading}</div>`;
-    try {
-      const list = await API.admin.returns();
-      $('rList').innerHTML = list.length ? list.map(r => {
-        const next = (RNEXT[r.status] || []).filter(s => !(s === 'REFUNDED' && r.type !== 'RETURN') && !(s === 'REPLACED' && r.type !== 'REPLACEMENT'));
-        return `<article class="card"><div class="card-head"><h2>${escapeHtml(r.number)}</h2>${pill(r.status)}</div>
-          <dl class="facts inline"><div><dt>Order</dt><dd>${escapeHtml(r.orderNumber)}</dd></div><div><dt>Wants</dt><dd>${r.type === 'RETURN' ? 'Refund of ' + formatPrice(r.refundAmount) : 'Replacement'}</dd></div>
-            <div><dt>Reason</dt><dd>${escapeHtml(label(r.reason))}</dd></div><div><dt>Asked on</dt><dd>${date(r.createdAt)}</dd></div></dl>
-          <p>${r.items.map(i => `${escapeHtml(i.name)} × ${i.quantity}`).join('<br>')}</p>
-          ${r.details ? `<blockquote>${escapeHtml(r.details)}</blockquote>` : ''}
-          ${next.length && AdminRole.canEditCatalog() ? `<div class="btn-row">${next.map((s, n) => `<button class="btn btn-sm ${n ? 'btn-outline' : 'btn-primary'}" data-ret="${escapeHtml(r.number)}" data-st="${s}">${RVERB[s]}</button>`).join('')}</div>` : ''}</article>`;
-      }).join('') : `<div class="card">${empty('returns', 'No return requests')}</div>`;
-      $('rList').onclick = async (e) => {
-        const b = e.target.closest('[data-ret]');
-        if (!b) return;
-        const st = b.dataset.st, r = list.find(x => x.number === b.dataset.ret), reject = st === 'REJECTED';
-        const note = await ask({ title: `${RVERB[st]}: ${r.number}`, text: st === 'REFUNDED' ? `Refund ${formatPrice(r.refundAmount)}. An online payment is sent back to the customer.` : '',
-          confirm: RVERB[st], danger: reject, field: { label: reject ? 'Reason, shown to the customer' : 'Note to the customer (optional)', required: reject } });
-        if (note === null) return;
-        try { await API.admin.updateReturn(r.number, { status: st, note }); showToast('Return updated'); refreshCounts(); returns(box); }
-        catch (x) { showToast(x.message, 'error'); }
-      };
-    } catch (e) { err($('rList'), e); }
   }
 
   /** Lists show masked contact details; opening the full ones is written to the audit log. */
@@ -338,12 +296,9 @@
     ['Store pickup', [['pickupAddress', 'Pickup address', 'wide'], ['pickupHours', 'Pickup hours']]],
   ];
   const BIZ = GROUPS.flatMap(([, fields]) => fields.map(([k]) => k));
-  const MONEY = [['returnWindowDays', 'Return window (days)'], ['shippingFee', 'Delivery fee (₹)'], ['freeShippingAbove', 'Free delivery above (₹)']];
   const KEEP = [['orderRetentionDays', 'Personal details on orders (days)'], ['complaintRetentionDays', 'Personal details on finished complaints (days)'], ['auditRetentionDays', 'Audit log (days)'],
     ['deletionGraceDays', 'Wait before closing an account (days)'], ['inactiveAccountDays', 'Account counts as unused after (days)']];
-  const NUMS = [...MONEY, ...KEEP];
-  const FLAGS = [['pickupEnabled', 'Store pickup'], ['onlinePaymentEnabled', 'Online payment (Razorpay)'],
-    ['codEnabled', 'Cash on delivery'], ['whatsappOrderEnabled', 'WhatsApp ordering'], ['showVisitorCount', 'Visitor count in the footer']];
+  const FLAGS = [['whatsappOrderEnabled', 'WhatsApp ordering'], ['showVisitorCount', 'Visitor count in the footer']];
   const POLICIES = ['TERMS', 'PRIVACY', 'RETURNS', 'SHIPPING', 'CANCELLATION', 'GRIEVANCE'];
 
   async function legal(box) {
@@ -354,15 +309,14 @@
       $('bizForm').innerHTML = `<form id="bf">
         ${GROUPS.map(([title, fields, note]) => `<fieldset class="card"><legend>${title}</legend>${note ? `<p class="card-note">${note}</p>` : ''}<div class="field-grid">${fields.map(([k, l, wide]) =>
           `<label class="field ${wide || ''}">${l}<input class="form-control" name="${k}" value="${escapeHtml(b[k] || '')}"></label>`).join('')}</div></fieldset>`).join('')}
-        <fieldset class="card"><legend>Store options</legend><div class="check-grid">${FLAGS.map(([k, l]) => `<label class="check"><input type="checkbox" name="${k}" ${b[k] ? 'checked' : ''}><span>${l}</span></label>`).join('')}</div>
-          <div class="field-grid three">${MONEY.map(num).join('')}</div></fieldset>
+        <fieldset class="card"><legend>Store options</legend><div class="check-grid">${FLAGS.map(([k, l]) => `<label class="check"><input type="checkbox" name="${k}" ${b[k] ? 'checked' : ''}><span>${l}</span></label>`).join('')}</div></fieldset>
         <fieldset class="card"><legend>How long data is kept</legend><p class="card-note">The law asks for at least one year (365 days) for orders, complaints and the audit log.</p><div class="field-grid three">${KEEP.map(num).join('')}</div></fieldset>
         <div class="save-bar"><button class="btn btn-primary">Save business details</button></div></form>`;
       $('bf').onsubmit = async (e) => {
         e.preventDefault();
         const f = e.target.elements, data = {};
         BIZ.forEach((k) => { data[k] = f[k].value.trim(); });
-        NUMS.forEach(([k]) => { data[k] = f[k].value === '' ? null : Number(f[k].value); });
+        KEEP.forEach(([k]) => { data[k] = f[k].value === '' ? null : Number(f[k].value); });
         FLAGS.forEach(([k]) => { data[k] = f[k].checked; });
         try { await API.admin.saveBusiness(data); sessionStorage.removeItem('bapi_business'); showToast('Business details saved'); }
         catch (x) { showToast(x.message, 'error'); }
@@ -405,7 +359,7 @@
         <label class="field">Role<select name="role" class="form-control">${ROLES.map(r => `<option value="${r}" ${r === 'SUPPORT' ? 'selected' : ''}>${label(r)}</option>`).join('')}</select></label>
         <label class="field">Password<input name="password" type="password" autocomplete="new-password" class="form-control" required minlength="10"><small>10 or more characters, with letters and numbers.</small></label>
         <button class="btn btn-primary btn-block">Create account</button></form>
-      <div class="card"><h2>What each role can do</h2><dl class="facts stacked"><div><dt>Owner</dt><dd>Everything. There is one owner, and that account cannot be disabled, deleted or given another role.</dd></div><div><dt>Manager</dt><dd>Products, orders, returns, complaints and reports</dd></div><div><dt>Support</dt><dd>Orders and complaints</dd></div></dl></div></div></div>`;
+      <div class="card"><h2>What each role can do</h2><dl class="facts stacked"><div><dt>Owner</dt><dd>Everything. There is one owner, and that account cannot be disabled, deleted or given another role.</dd></div><div><dt>Manager</dt><dd>Products, orders, complaints and reports</dd></div><div><dt>Support</dt><dd>Orders and complaints</dd></div></dl></div></div></div>`;
     const run = async (fn, done) => { try { await fn(); showToast(done); } catch (x) { showToast(x.message, 'error'); return; } staff(box); };
     $('staffForm').onsubmit = (e) => { e.preventDefault(); run(() => API.admin.createStaff(Object.fromEntries(new FormData(e.target))), 'Account created'); };
     try {
@@ -491,9 +445,9 @@
       $('cmp').innerHTML = `<div class="card"><div class="card-head"><h2>Store set-up</h2><span class="muted mono">${done} of ${checks.length} done</span></div>
           <ul class="checklist">${checks.map(([k, ok]) => `<li class="${ok ? 'done' : ''}">${ok ? icon('check') : '<i></i>'}<span>${escapeHtml(name(k))}<span class="sr-only">${ok ? ' (done)' : ' (to do)'}</span></span></li>`).join('')}</ul></div>
         <div class="block-head"><h2>Last 30 days</h2></div>
-        ${statTiles([['Orders', r.orders30d], ['Cancelled', r.cancelled30d], ['Money received', formatPrice(r.revenue30d)], ['Refunded', formatPrice(r.refunded30d)]])}
+        ${statTiles([['Orders', r.orders30d], ['Cancelled', r.cancelled30d], ['Money received', formatPrice(r.revenue30d)]])}
         ${statTiles([['Complaints', r.complaints30d], ['Acknowledged in 48 hours', r.complaintsAckedIn48h], ['Late to acknowledge', sla.ackOverdue], ['Late to resolve', sla.resolveOverdue]])}
-        ${statTiles([['Returns to review', r.returnsPending], ['Open complaints', r.complaintsOpen], ['Deletion requests', r.deletionRequestsPending]])}
+        ${statTiles([['Open complaints', r.complaintsOpen], ['Deletion requests', r.deletionRequestsPending]])}
         ${AdminRole.isOwner() ? `<div class="card narrow"><h2>Data clean-up</h2><p class="card-note">Twice a day the store closes accounts that are due, erases closed accounts after one year, and removes personal details from old orders and complaints.</p><button class="btn btn-outline" id="retBtn">Run it now</button></div>` : ''}`;
       $('cmpDl').disabled = false;
       $('cmpDl').onclick = () => saveJson(r, 'compliance-report.json');
@@ -505,7 +459,7 @@
     } catch (e) { err($('cmp'), e); }
   }
 
-  const SECTIONS = { dashboard, orders, returns, complaints, customers, legal, staff, security, compliance };
+  const SECTIONS = { dashboard, orders, complaints, customers, legal, staff, security, compliance };
   window.AdminSections = SECTIONS; // admin-dpdp.js adds its own
   const baseShow = window.showSection;
   window.showSection = function (name, opts = { fromMenu: true }) {

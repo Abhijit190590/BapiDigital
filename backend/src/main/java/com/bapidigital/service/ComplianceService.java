@@ -13,18 +13,16 @@ public class ComplianceService {
 
     private final AuditLogRepository audit;
     private final OrderRepository orders;
-    private final ReturnRequestRepository returns;
     private final ComplaintRepository complaints;
     private final CustomerRepository customers;
     private final ProductRepository products;
     private final LegalService legal;
-    private final RazorpayClient razorpay;
 
-    public ComplianceService(AuditLogRepository audit, OrderRepository orders, ReturnRequestRepository returns,
+    public ComplianceService(AuditLogRepository audit, OrderRepository orders,
                              ComplaintRepository complaints, CustomerRepository customers, ProductRepository products,
-                             LegalService legal, RazorpayClient razorpay) {
-        this.audit = audit; this.orders = orders; this.returns = returns; this.complaints = complaints;
-        this.customers = customers; this.products = products; this.legal = legal; this.razorpay = razorpay;
+                             LegalService legal) {
+        this.audit = audit; this.orders = orders; this.complaints = complaints;
+        this.customers = customers; this.products = products; this.legal = legal;
     }
 
     public Map<String, Object> security() {
@@ -53,8 +51,7 @@ public class ComplianceService {
                 && (notBlank(b.getGrievanceOfficerEmail()) || notBlank(b.getGrievanceOfficerPhone())));
         checks.put("Data-protection contact", !legal.dataContact().isEmpty());
         for (String t : PolicyDocument.TYPES) checks.put("Published policy: " + t, legal.current(t).isPresent());
-        checks.put("Online payments configured", razorpay.configured());
-        checks.put("Live (not test) payment keys", razorpay.configured() && !razorpay.testMode());
+        checks.put("Store pickup address and hours", notBlank(b.getPickupAddress()) && notBlank(b.getPickupHours()));
         long missingDisclosures = products.findVisibleWithoutImages().stream()
                 .filter(p -> !notBlank(p.getCountryOfOrigin()) || !notBlank(p.getManufacturer())).count();
         checks.put("All visible products have origin and manufacturer", missingDisclosures == 0);
@@ -67,9 +64,7 @@ public class ComplianceService {
         m.put("productsMissingDisclosures", missingDisclosures);
         m.put("orders30d", recent.size());
         m.put("cancelled30d", recent.stream().filter(o -> "CANCELLED".equals(o.getStatus())).count());
-        m.put("revenue30d", OrderService.round(recent.stream().filter(o -> List.of("PAID", "PARTIALLY_REFUNDED", "REFUND_PENDING").contains(o.getPaymentStatus())).mapToDouble(o -> o.getTotal() - o.getRefundedAmount()).sum()));
-        m.put("refunded30d", OrderService.round(recent.stream().mapToDouble(Order::getRefundedAmount).sum()));
-        m.put("returnsPending", returns.countByStatus("REQUESTED"));
+        m.put("revenue30d", OrderService.round(recent.stream().filter(o -> "PAID".equals(o.getPaymentStatus())).mapToDouble(Order::getTotal).sum()));
         m.put("complaints30d", comp.size());
         m.put("complaintsAckedIn48h", comp.stream().filter(c -> c.getAcknowledgedAt() != null
                 && !c.getAcknowledgedAt().isAfter(c.getCreatedAt().plusHours(48))).count());

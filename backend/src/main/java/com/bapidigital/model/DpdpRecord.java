@@ -24,7 +24,7 @@ public class DpdpRecord {
         private String purpose;
         private String data;
         private String location;
-        /** ALWAYS, ONLINE (paid orders), WHATSAPP (WhatsApp orders) or PAGE (loaded by the visitor's browser). */
+        /** ALWAYS, WHATSAPP (WhatsApp orders) or PAGE (loaded by the visitor's browser). */
         private String when = "ALWAYS";
         private boolean agreement;     // a contract with security terms is in place
 

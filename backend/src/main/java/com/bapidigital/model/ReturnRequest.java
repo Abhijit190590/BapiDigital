@@ -9,7 +9,7 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
-/** A return (refund) or replacement request for items of a delivered order. */
+/** A return request from before returns were removed. Kept only so that customers can still download and erase their data. */
 @Data
 @Document(collection = "returns")
 public class ReturnRequest {

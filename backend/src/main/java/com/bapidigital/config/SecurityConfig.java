@@ -44,8 +44,7 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.POST, "/api/customer/register", "/api/customer/login", "/api/visits").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/legal/**").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/complaints", "/api/complaints/track").permitAll()
-                .requestMatchers(HttpMethod.POST, "/api/payments/webhook").permitAll()
-                .requestMatchers("/api/customer/**", "/api/orders/**", "/api/payments/**").hasRole("CUSTOMER")
+                .requestMatchers("/api/customer/**", "/api/orders/**").hasRole("CUSTOMER")
                 // Role-based access for staff: OWNER > MANAGER > SUPPORT
                 .requestMatchers("/api/admin/staff/**", "/api/admin/legal/**", "/api/admin/config/**",
                         "/api/admin/retention/**", "/api/admin/audit/**", "/api/admin/dpdp/**").hasRole("OWNER")

@@ -15,7 +15,7 @@ import java.util.concurrent.ConcurrentHashMap;
 @Service
 public class ComplaintService {
 
-    public static final List<String> CATEGORIES = List.of("ORDER", "PAYMENT", "PRODUCT", "DELIVERY", "REFUND", "PRIVACY", "OTHER");
+    public static final List<String> CATEGORIES = List.of("ORDER", "PAYMENT", "PRODUCT", "PICKUP", "DAMAGED", "PRIVACY", "OTHER");
     private static final List<String> STATUSES = List.of("OPEN", "ACKNOWLEDGED", "IN_PROGRESS", "RESOLVED", "CLOSED");
 
     private final ComplaintRepository repo;

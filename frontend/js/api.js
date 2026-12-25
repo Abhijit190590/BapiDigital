@@ -219,9 +219,6 @@ const API = (() => {
     order: (n) => C(`/orders/${encodeURIComponent(n)}`),
     placeOrder: (d) => C('/orders', 'POST', d),
     cancelOrder: (n, reason) => C(`/orders/${encodeURIComponent(n)}/cancel`, 'POST', { reason }),
-    verifyPayment: (d) => C('/payments/verify', 'POST', d),
-    returns: () => C('/customer/returns'),
-    requestReturn: (d) => C('/customer/returns', 'POST', d),
     complaints: () => C('/customer/complaints'),
   };
 
@@ -245,9 +242,6 @@ const API = (() => {
     orderCount: async (status) => { const p = await S(`/admin/orders?size=1&status=${encodeURIComponent(status)}`); return p.totalElements ?? p.page?.totalElements ?? 0; },
     order: (n) => S(`/admin/orders/${encodeURIComponent(n)}`),
     setOrderStatus: (n, d) => S(`/admin/orders/${encodeURIComponent(n)}/status`, 'PUT', d),
-    retryRefund: (n) => S(`/admin/orders/${encodeURIComponent(n)}/retry-refund`, 'POST', {}),
-    returns: () => S('/admin/returns'),
-    updateReturn: (n, d) => S(`/admin/returns/${encodeURIComponent(n)}`, 'PUT', d),
     complaints: () => S('/admin/complaints'),
     complaintContact: (t) => S(`/admin/complaints/${encodeURIComponent(t)}/contact`),
     respondComplaint: (t, d) => S(`/admin/complaints/${encodeURIComponent(t)}`, 'PUT', d),

@@ -1,8 +1,8 @@
 /** Renders the latest published version of a policy: policy.html?type=RETURNS */
 (function () {
-  const NAMES = { TERMS: 'Terms & Conditions', PRIVACY: 'Privacy Policy', RETURNS: 'Returns & Refunds Policy',
-    SHIPPING: 'Shipping & Delivery Policy', CANCELLATION: 'Cancellation Policy', GRIEVANCE: 'Grievance Redressal Policy' };
-  const FALLBACK = { TERMS: 'terms.html', PRIVACY: 'privacy.html', SHIPPING: 'shipping.html' };
+  const NAMES = { TERMS: 'Terms & Conditions', PRIVACY: 'Privacy Policy', RETURNS: 'Damaged or Wrong Items',
+    SHIPPING: 'Store Pickup Policy', CANCELLATION: 'Cancellation Policy', GRIEVANCE: 'Grievance Redressal Policy' };
+  const FALLBACK = { TERMS: 'terms.html', PRIVACY: 'privacy.html', SHIPPING: 'shipping.html', RETURNS: 'shipping.html#damaged' };
 
   /** Plain text to safe HTML: "## " lines become headings, "- " lines list items, blank lines paragraphs. */
   function render(text) {

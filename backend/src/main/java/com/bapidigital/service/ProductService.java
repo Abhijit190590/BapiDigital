@@ -105,8 +105,7 @@ public class ProductService {
                 .set("description", in.getDescription()).set("category", in.getCategory())
                 .set("featured", Boolean.TRUE.equals(in.getFeatured())).set("brand", in.getBrand())
                 .set("manufacturer", in.getManufacturer()).set("countryOfOrigin", in.getCountryOfOrigin())
-                .set("warranty", in.getWarranty()).set("specifications", in.getSpecifications()).set("hsnCode", in.getHsnCode())
-                .set("returnable", !Boolean.FALSE.equals(in.getReturnable()));
+                .set("warranty", in.getWarranty()).set("specifications", in.getSpecifications()).set("hsnCode", in.getHsnCode());
         if (in.getImages() != null) u.set("images", in.getImages());
         setStock(id, in.getStock(), in.getStockWas());
         return change(id, u);

@@ -24,7 +24,6 @@
         <a href="#" class="active" data-section="dashboard"><span data-icon="dashboard"></span>Dashboard</a>
         <h2>Sales</h2>
         <a href="#" data-section="orders"><span data-icon="orders"></span>Orders<b class="count" id="countOrders" hidden></b></a>
-        <a href="#" data-section="returns"><span data-icon="returns"></span>Returns<b class="count" id="countReturns" hidden></b></a>
         <a href="#" data-section="customers"><span data-icon="customers"></span>Customers</a>
         <a href="#" data-section="complaints"><span data-icon="complaints"></span>Complaints<b class="count" id="countComplaints" hidden></b></a>
         <h2>Catalogue</h2>
@@ -121,7 +120,6 @@
                 <h2>In the store</h2>
                 <label class="field" for="prodCategory">Category<select id="prodCategory" class="form-control"></select></label>
                 <label class="check"><input type="checkbox" id="prodFeatured"><span>Featured on the home page</span></label>
-                <label class="check"><input type="checkbox" id="prodReturnable" checked><span>Can be returned<small>Untick for custom or personalised items.</small></span></label>
               </div>
             </div>
           </div>
@@ -186,7 +184,7 @@
                 <p class="card-note">Leave a box empty to use the built-in text. A policy published under Business &amp; legal is shown instead of these.</p>
                 <label class="field" for="sitePrivacyPolicy">Privacy policy<textarea id="sitePrivacyPolicy" class="form-control" rows="4"></textarea></label>
                 <label class="field" for="siteTermsOfService">Terms &amp; conditions<textarea id="siteTermsOfService" class="form-control" rows="4"></textarea></label>
-                <label class="field" for="siteShippingPolicy">Shipping &amp; returns<textarea id="siteShippingPolicy" class="form-control" rows="4"></textarea></label>
+                <label class="field" for="siteShippingPolicy">Store pickup<textarea id="siteShippingPolicy" class="form-control" rows="4"></textarea></label>
               </div>
             </div>
             <div>
@@ -220,7 +218,6 @@
         </section>
 
         <section class="admin-section" id="sec-orders" hidden><div id="ops-orders"></div></section>
-        <section class="admin-section" id="sec-returns" hidden><div id="ops-returns"></div></section>
         <section class="admin-section" id="sec-complaints" hidden><div id="ops-complaints"></div></section>
         <section class="admin-section" id="sec-customers" hidden><div id="ops-customers"></div></section>
         <section class="admin-section" id="sec-legal" hidden><div id="ops-legal"></div></section>

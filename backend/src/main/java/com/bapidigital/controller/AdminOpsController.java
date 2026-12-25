@@ -20,7 +20,6 @@ import java.util.*;
 public class AdminOpsController {
 
     private final OrderService orders;
-    private final ReturnService returns;
     private final ComplaintService complaints;
     private final StaffService staff;
     private final PrivacyService privacy;
@@ -31,10 +30,10 @@ public class AdminOpsController {
     private final AuditLogRepository auditRepo;
     private final AuditService audit;
 
-    public AdminOpsController(OrderService orders, ReturnService returns, ComplaintService complaints, StaffService staff,
+    public AdminOpsController(OrderService orders, ComplaintService complaints, StaffService staff,
                               PrivacyService privacy, com.bapidigital.service.DpdpService dpdp, ComplianceService compliance, CustomerRepository customerRepo,
                               OrderRepository orderRepo, AuditLogRepository auditRepo, AuditService audit) {
-        this.orders = orders; this.returns = returns; this.complaints = complaints; this.staff = staff;
+        this.orders = orders; this.complaints = complaints; this.staff = staff;
         this.privacy = privacy; this.dpdp = dpdp; this.compliance = compliance; this.customerRepo = customerRepo;
         this.orderRepo = orderRepo; this.auditRepo = auditRepo; this.audit = audit;
     }
@@ -60,33 +59,8 @@ public class AdminOpsController {
     }
 
     @PutMapping("/orders/{number}/status")
-    public Order status(@PathVariable String number, @RequestBody Map<String, String> b, org.springframework.security.core.Authentication p) {
-        // Cancelling a paid order sends money back, so support staff ask a manager
-        if ("CANCELLED".equals(b.get("status")) && orders.get(number).getRazorpayPaymentId() != null
-                && p.getAuthorities().stream().anyMatch(a -> "ROLE_SUPPORT".equals(a.getAuthority())))
-            throw ApiException.forbidden("This order is paid. Ask a manager or the owner to cancel it.");
+    public Order status(@PathVariable String number, @RequestBody Map<String, String> b, Principal p) {
         return orders.updateStatus(number, b.get("status"), b.get("note"), b.get("courier"), b.get("trackingNumber"), p.getName());
-    }
-
-    /** Tries a refund again that Razorpay refused or did not answer. */
-    @PostMapping("/orders/{number}/retry-refund")
-    @PreAuthorize("hasAnyRole('OWNER','MANAGER')")
-    public Order retryRefund(@PathVariable String number) {
-        audit.warn("REFUND_RETRIED", number, null);
-        return PrivacyService.hideClosed(orders.retryRefunds(number));
-    }
-
-    // ---------- Returns ----------
-    @GetMapping("/returns")
-    public List<ReturnRequest> returns() { return returns.all(); }
-
-    @PutMapping("/returns/{number}")
-    @PreAuthorize("hasAnyRole('OWNER','MANAGER')")
-    public ReturnRequest updateReturn(@PathVariable String number, @RequestBody Map<String, Object> b, Principal p) {
-        Object amt = b.get("refundAmount");
-        if (amt != null && !(amt instanceof Number)) throw new IllegalArgumentException("The refund amount must be a number");
-        return returns.update(number, ApiException.text(b, "status"), ApiException.text(b, "note"),
-                amt instanceof Number n ? n.doubleValue() : null, p.getName());
     }
 
     // ---------- Complaints ----------

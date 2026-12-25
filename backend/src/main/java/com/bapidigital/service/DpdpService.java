@@ -38,17 +38,18 @@ public class DpdpService {
 
     /** The services this site really uses. The owner fills in locations and agreements, and can add others. */
     DpdpRecord record() {
-        return records.findById("main").orElseGet(() -> {
+        DpdpRecord saved = records.findById("main").orElseGet(() -> {
             DpdpRecord r = new DpdpRecord();
             r.setProcessors(new ArrayList<>(List.of(
                     DpdpRecord.Processor.of("Render", "Runs the store's server", "Everything you send to the store passes through it", "ALWAYS"),
-                    DpdpRecord.Processor.of("MongoDB Atlas", "Stores the store's database", "Account, orders, returns, complaints and security records", "ALWAYS"),
+                    DpdpRecord.Processor.of("MongoDB Atlas", "Stores the store's database", "Account, orders, complaints and security records", "ALWAYS"),
                     DpdpRecord.Processor.of("Netlify", "Delivers the website's pages", "IP address and browser details; requests to the store pass through it", "ALWAYS"),
-                    DpdpRecord.Processor.of("Razorpay", "Takes online payments and sends refunds", "Name, email, phone, order amount and the payment details you enter with Razorpay", "ONLINE"),
                     DpdpRecord.Processor.of("WhatsApp (Meta)", "Carries messages you choose to send us", "Your number and what is in the message, such as order and address", "WHATSAPP"),
                     DpdpRecord.Processor.of("Google", "Fonts on every page, and the map if you open it", "IP address and browser details", "PAGE"))));
             return r;
         });
+        saved.getProcessors().removeIf(p -> "ONLINE".equals(p.getWhen())); // the payment service, saved before online payment was removed
+        return saved;
     }
 
     // ---------- Notice ----------
@@ -83,18 +84,17 @@ public class DpdpService {
 
     public Map<String, Object> summary(String customerId) {
         List<Order> mine = orders.findByCustomerIdOrderByCreatedAtDesc(customerId);
-        boolean online = mine.stream().anyMatch(o -> "ONLINE".equals(o.getPaymentMethod()));
         boolean whatsapp = mine.stream().anyMatch(o -> "WHATSAPP".equals(o.getPaymentMethod()));
         List<Map<String, String>> shared = record().getProcessors().stream()
-                .filter(p -> !"ONLINE".equals(p.getWhen()) || online).filter(p -> !"WHATSAPP".equals(p.getWhen()) || whatsapp)
+                .filter(p -> !"WHATSAPP".equals(p.getWhen()) || whatsapp)
                 .map(p -> Map.of("name", str(p.getName()), "purpose", str(p.getPurpose()), "data", str(p.getData())))
                 .collect(Collectors.toCollection(ArrayList::new));
         mine.stream().map(Order::getCourier).filter(c -> c != null && !c.isBlank()).map(String::trim).distinct()
                 .forEach(c -> shared.add(Map.of("name", c, "purpose", "Delivered your order", "data", "Name, phone and delivery address")));
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("activities", List.of(
-                Map.of("what", "Account: name, email, phone, saved addresses, password (scrambled)", "why", "To sign you in and fill in your orders"),
-                Map.of("what", "Orders: items, delivery or pickup details, payment status, invoices, returns", "why", "To deliver, invoice, refund and support your orders, and meet tax law"),
+                Map.of("what", "Account: name, email, phone, password (scrambled)", "why", "To sign you in and fill in your orders"),
+                Map.of("what", "Orders: items, pickup details, payment status and invoices", "why", "To prepare, invoice and support your orders, and meet tax law"),
                 Map.of("what", "Complaints and replies", "why", "To answer you"),
                 Map.of("what", "Consents you gave or withdrew, with date and IP address", "why", "To prove what you agreed to"),
                 Map.of("what", "Sign-ins and account changes, with IP address", "why", "To keep accounts secure")));
@@ -199,7 +199,7 @@ public class DpdpService {
         if (list == null || list.size() > 50) throw new IllegalArgumentException("Too many entries");
         for (DpdpRecord.Processor p : list) {
             if (blank(p.getName()) || blank(p.getPurpose())) throw new IllegalArgumentException("Each service needs a name and a purpose");
-            if (!Set.of("ALWAYS", "ONLINE", "WHATSAPP", "PAGE").contains(String.valueOf(p.getWhen()))) p.setWhen("ALWAYS");
+            if (!Set.of("ALWAYS", "WHATSAPP", "PAGE").contains(String.valueOf(p.getWhen()))) p.setWhen("ALWAYS");
         }
         DpdpRecord r = record();
         r.setProcessors(new ArrayList<>(list));

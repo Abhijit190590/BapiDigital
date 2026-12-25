@@ -2,10 +2,8 @@ package com.bapidigital.controller;
 
 import com.bapidigital.model.Complaint;
 import com.bapidigital.model.Customer;
-import com.bapidigital.model.ReturnRequest;
 import com.bapidigital.service.ComplaintService;
 import com.bapidigital.service.PrivacyService;
-import com.bapidigital.service.ReturnService;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
@@ -13,36 +11,18 @@ import java.security.Principal;
 import java.util.List;
 import java.util.Map;
 
-/** Customer-facing returns, complaints (grievances) and privacy rights. */
+/** Customer-facing complaints (grievances) and privacy rights. */
 @RestController
 public class CustomerServiceController {
 
-    private final ReturnService returns;
     private final ComplaintService complaints;
     private final PrivacyService privacy;
     private final com.bapidigital.service.RateGuard guard;
 
-    public CustomerServiceController(ReturnService returns, ComplaintService complaints, PrivacyService privacy, com.bapidigital.service.RateGuard guard) {
+    public CustomerServiceController(ComplaintService complaints, PrivacyService privacy, com.bapidigital.service.RateGuard guard) {
         this.guard = guard;
-        this.returns = returns;
         this.complaints = complaints;
         this.privacy = privacy;
-    }
-
-    @PostMapping("/api/customer/returns")
-    public ReturnRequest createReturn(@RequestBody ReturnService.CreateRequest r, Principal p) {
-        return forCustomer(returns.create(p.getName(), r));
-    }
-
-    @GetMapping("/api/customer/returns")
-    public List<ReturnRequest> myReturns(Principal p) {
-        return returns.forCustomer(p.getName()).stream().map(CustomerServiceController::forCustomer).toList();
-    }
-
-    /** Staff usernames are half of a staff login, so customers do not get them. */
-    private static ReturnRequest forCustomer(ReturnRequest r) {
-        com.bapidigital.service.OrderService.hideStaff(r.getHistory());
-        return r;
     }
 
     /** Public: anyone can file a grievance. A logged-in customer's id is attached. */

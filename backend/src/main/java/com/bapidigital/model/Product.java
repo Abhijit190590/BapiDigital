@@ -44,8 +44,6 @@ public class Product {
     private String warranty;          // e.g. "1 year manufacturer warranty"
     private String specifications;    // size, weight, material, contents, etc.
     private String hsnCode;
-    /** Whether the product can be returned; false for e.g. custom-printed photos. */
-    private Boolean returnable = true;
 
     // ----- Moderation -----
     /** Hidden products are not shown in the store and cannot be ordered. */

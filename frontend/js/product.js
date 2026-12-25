@@ -3,7 +3,7 @@
  * Gallery + zoom, sale price, stock, quantity, cart, WhatsApp, related products, SEO tags.
  */
 (function () {
-  /** Mandatory product information (seller, origin, manufacturer, returns). Blank fields are skipped. */
+  /** Mandatory product information (seller, origin, manufacturer). Blank fields are skipped. */
   async function renderDisclosures(p) {
     const box = document.getElementById('detailDisclosures');
     if (!box) return;
@@ -11,8 +11,6 @@
     const rows = [
       ['Sold by', b.legalName || 'Bapi Digital'], ['Brand', p.brand], ['Manufacturer / importer', p.manufacturer],
       ['Country of origin', p.countryOfOrigin], ['Specifications', p.specifications], ['Warranty', p.warranty],
-      ['Returns', p.returnable === false ? 'Not returnable (custom / personalised item)'
-        : `Returnable within ${b.returnWindowDays ?? 7} days of delivery — see the Returns policy`],
       ['Price', 'Inclusive of all taxes'],
     ].filter(r => r[1]);
     box.innerHTML = rows.map(([k, v]) => `<dt>${escapeHtml(k)}</dt><dd>${escapeHtml(v)}</dd>`).join('');

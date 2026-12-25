@@ -25,7 +25,7 @@ public class Complaint {
     private String email;
     private String phone;
     private String orderNumber;
-    /** ORDER, PAYMENT, PRODUCT, DELIVERY, REFUND, PRIVACY, OTHER */
+    /** ORDER, PAYMENT, PRODUCT, PICKUP, DAMAGED, PRIVACY, OTHER (older ones: DELIVERY, REFUND) */
     private String category;
     private String subject;
     private String message;

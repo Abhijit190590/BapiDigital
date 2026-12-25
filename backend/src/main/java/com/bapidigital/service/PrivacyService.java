@@ -57,7 +57,7 @@ public class PrivacyService {
         m.put("orders", o);
         List<ReturnRequest> r = returns.findByCustomerIdOrderByCreatedAtDesc(customerId);
         r.forEach(x -> OrderService.hideStaff(x.getHistory()));
-        m.put("returns", r);
+        if (!r.isEmpty()) m.put("returns", r); // from before returns were removed
         List<Complaint> k = complaints.findByCustomerIdOrderByCreatedAtDesc(customerId);
         k.forEach(ComplaintService::forPublic);
         m.put("complaints", k);
